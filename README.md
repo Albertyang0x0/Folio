@@ -1,206 +1,83 @@
 <p align="center">
-  <img src="frontend/assets/yueyu-glacier.png" width="112" alt="阅屿 Folio 冰川 Logo">
+  <img src="frontend/assets/yueyu-glacier.png" width="88" alt="">
 </p>
-
 <h1 align="center">阅屿 · Folio</h1>
-
+<p align="center">先读懂论文在解决什么，再对照原文，逐段追问。</p>
 <p align="center">
-  <strong>让论文翻译之后，依然保持论文的样子。</strong><br>
-  本地优先、版式还原、沉浸阅读与随文笔记的一体化论文阅读器。
+  <a href="https://github.com/Albertyang0x0/Folio/releases/download/v0.3.0/Folio-0.3.0-macOS-arm64.dmg"><strong>下载 macOS 版 · Apple Silicon</strong></a>
+  · <a href="https://github.com/Albertyang0x0/Folio/releases/tag/v0.3.0">v0.3.0</a>
+  · <a href="README_EN.md">English</a>
 </p>
 
-<p align="center">
-  <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS-1d4e73?style=flat-square">
-  <img alt="Python" src="https://img.shields.io/badge/Python-3.9%2B-3776ab?style=flat-square&logo=python&logoColor=white">
-  <img alt="Local first" src="https://img.shields.io/badge/data-local--first-2b7a78?style=flat-square">
-  <img alt="License" src="https://img.shields.io/badge/license-MIT-5b6b82?style=flat-square">
-</p>
+阅屿是一款面向科研阅读的桌面 PDF 阅读器。打开一篇论文，可以先看研究动机、核心方法和实验发现，再跳回感兴趣的段落。读到难懂的地方，选中原文或译文就能在侧栏提问。
 
-<p align="center">
-  <strong>简体中文</strong> · <a href="README_EN.md">English</a>
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/folio-ai-dark.png">
+  <img src="docs/images/folio-ai.png" width="100%" alt="阅屿阅读器，左侧为页面缩略图，中间为论文原文，右侧为 AI 阅读和提问框">
+</picture>
 
-<p align="center">
-  <a href="https://github.com/Albertyang0x0/Folio/releases/latest/download/Folio-Portable-x64.zip"><strong>↓ 下载最新版 · Windows 便携版</strong></a><br>
-  <sub>解压即用，无需单独安装 Python · <a href="https://github.com/Albertyang0x0/Folio/releases/latest">查看版本说明</a></sub>
-</p>
+## 下载与安装
 
-<p align="center">
-  <img src="docs/images/folio-home.png" width="100%" alt="阅屿 Folio 冰川玻璃风格论文管理首页">
-</p>
+| 平台 | 下载 | 说明 |
+| --- | --- | --- |
+| macOS · Apple Silicon（M 系列） | [DMG 安装包](https://github.com/Albertyang0x0/Folio/releases/download/v0.3.0/Folio-0.3.0-macOS-arm64.dmg) · [ZIP 压缩包](https://github.com/Albertyang0x0/Folio/releases/download/v0.3.0/Folio-0.3.0-macOS-arm64.zip) · [SHA-256](https://github.com/Albertyang0x0/Folio/releases/download/v0.3.0/SHA256SUMS.txt) | v0.3.0，两种格式任选其一 |
+| Windows · x64 | [便携版 ZIP](https://github.com/Albertyang0x0/Folio/releases/download/v0.1.0/Folio-Portable-x64.zip) | 历史版本 v0.1.0，功能与下文有差异 |
 
-## 为什么做阅屿
+**Mac 安装**　打开 DMG，将 Folio 拖入「应用程序」。如果使用 ZIP，先解压再拖入同一目录。升级时先退出旧版，替换原来的 Folio，之后从「应用程序」启动。这个版本通过 [GitHub Releases](https://github.com/Albertyang0x0/Folio/releases) 手动更新。
 
-阅屿是一款通过 **vibe coding** 打造的本地论文阅读与翻译工具。
+> 该 Mac 安装包使用临时签名，未使用 Apple Developer ID 签名，也未经过 Apple 公证。macOS 可能阻止首次启动。你也可以按下方说明从源码运行。
 
-许多论文翻译工具最终只输出一段连续文本，原文中的双栏结构、标题层级、图表位置、公式编号和引用关系也随之丢失。这样的译文虽然能够阅读，却很难与原论文逐段核对。另一种做法是直接调用 Agent 重建整篇译文，但这通常需要传递大量上下文，不仅 token 消耗较高，最终效果也容易受到模型和提示词的影响。
+## 读第一篇论文
 
-阅屿尝试在翻译效率与版式还原之间找到平衡。它从 PDF 中提取段落坐标、字体样式和页面结构，识别并保护图片、表格、公式、算法块与引用，只翻译真正需要翻译的正文，再将译文重新排回对应位置。你可以快速对照原文与译文，也可以像使用普通 PDF 阅读器一样搜索、缩放、添加高亮，并随手记录阅读中的想法。
+1. **添加论文。** 在论文库点「添加论文」，或按 `⌘ O` 打开 PDF。单个文件最大 80 MB。阅读原文、搜索、书签和笔记无需 API Key。
+2. **配置模型。** 按 `⌘ ,` 打开设置，填入自己的 [DeepSeek API Key](https://platform.deepseek.com/)，点「测试连接」后保存。翻译、速览和 AI 阅读共用这套连接。可以修改译文语言和翻译提示词，也能一键恢复默认提示词。
+3. **先找值得精读的部分。** 点「速览」查看研究动机、核心方法和实验发现。点击带出处的内容，回到原文核对作者的表述。
+4. **逐段对照。** 在「原文」「对照」「译文」之间切换。对照模式可以按段落同步滚动，方便核对术语。阅屿会尽量保留原页上的图表、公式和引用位置。
+5. **带着问题读。** 按 `⌘ J` 打开「AI 阅读」，也可以选中一段话点「问 AI」。按 `Enter` 发送，`Shift Enter` 换行。回答会逐步显示，可以停止、继续追问，或点击有效引用定位到原文。
 
+读到消融实验时，试着选中作者解释结果的段落，问一个可以回到原文核实的问题。
 
-## 核心亮点
+> 去掉这个模块后，哪项指标变化最大？请给出基线、变化量和对应页码。如果正文没有给出数字，请说明还需要看哪张表。
 
-### 高还原度的翻译排版
+**核对证据时**，请留意模型只能读到从 PDF 提取的文字，无法直接看图。扫描件需要先做 OCR，多栏、跨行公式和复杂表格也可能提取不完整。引用可以帮你定位原文，关键数字和结论仍需自行核对。
 
-- 保留页面尺寸、栏数、段落位置、字号、粗体与斜体等视觉信息。
-- 图片、图表、表格和算法块保持原貌，不交给语言模型改写。
-- 引用原样保留，避免作者名、年份及引用顺序被错误翻译或拆散。
-- 行内公式直接复用原 PDF 字形，并按正文基线重新排版。
-- 独立公式、分式和公式编号作为整体处理，减少错位、拆分与顺序颠倒。
-- 译文变长时自动换行、调整字号并向下延展，尽量避免文字互相覆盖。
+## 下次从哪里继续
 
-<p align="center">
-  <img src="docs/images/folio-translation.png" width="100%" alt="阅屿 Folio 原文与中文译文对照阅读界面">
-</p>
+论文库会保留上次阅读的位置。按 `⌘ F` 可以在库里找标题或文件名，打开论文后则可以查找正文。原文中的高亮与笔记可以带你回到标记处，原始 PDF 保持不变。
 
-### 阅读不止于翻译
+![论文库的继续阅读入口、未读与归档筛选，以及每篇论文的阅读进度](docs/images/folio-home.png)
 
-- 提供连续、单页和左右对照三种阅读模式。
-- 对照模式中原文、译文可以独立缩放，也可以隐藏原文专注阅读译文。
-- 支持精确到单词的全文搜索高亮，而不是笼统标记整个段落。
-- 连续和单页模式可以直接拖动选择 PDF 文字并复制。
-- 缩略图、目录与书签统一放在文档导航侧栏中。
+## 论文和对话存在哪里
 
-### 随文高亮与笔记
+| 操作 | 数据去向 |
+| --- | --- |
+| 导入与阅读 | Mac 默认将 PDF 副本、解析结果、阅读位置、译文和速览缓存保存在 `~/Library/Application Support/Folio/`。 |
+| 设置与标注 | API Key、笔记、书签和对话保存在当前 WebView 的本地存储中。每篇论文最多保留最近 20 轮问答，可在侧栏清空。只备份上述目录无法覆盖这些数据。 |
+| 翻译与速览 | 应用向所配置的模型服务发送待译段落或提取的论文文本，并用 API Key 验证身份。 |
+| AI 阅读 | 每次提问会发送问题、页码、选文、论文文本和最近最多 4 轮已完成的问答。文本可能覆盖整篇论文。长文会优先选取当前页、选文所在页和问题提到的页面等片段。 |
 
-在连续或单页模式中选中文字，即可创建一条和原文位置绑定的笔记。高亮可以随时隐藏或显示；点击笔记能够回到对应页和对应段落。笔记保存在本机，不修改原 PDF，也不会发送给翻译服务。
+上述 AI 功能发送文本，不上传 PDF 文件或页面图片。使用前请确认论文允许交由该服务处理。模型调用可能产生费用，具体取决于你的服务商。
 
-<p align="center">
-  <img src="docs/images/folio-notes.png" width="100%" alt="阅屿 Folio 文字高亮和论文笔记侧栏">
-</p>
+## 从源码运行
 
-### 一座属于自己的论文库
-
-- 自动建立本地论文首页，优先从 PDF 内容中识别完整标题。
-- 按论文标题搜索，并按最近阅读时间排列。
-- 记住每篇论文的页码、阅读模式、缩放比例和滚动位置。
-- 同一论文的不同 PDF 版本可合并展示，同时保留各自的阅读状态。
-- 存储管理面板可以查看各类数据占用，并安全清理可重新生成的翻译缓存。
-
-## 工作方式
-
-```mermaid
-flowchart LR
-    A[本地 PDF] --> B[PyMuPDF 提取页面结构]
-    B --> C{内容分类}
-    C -->|正文段落| D[DeepSeek 翻译]
-    C -->|公式 / 图表 / 算法 / 引用| E[原样保护]
-    D --> F[pdf.js + Canvas 重新排版]
-    E --> F
-    F --> G[对照阅读 / 笔记 / 导出]
-```
-
-PDF 文件始终保存在本机。只有需要翻译的文字段落会按照你的设置发送到 DeepSeek API；图片、整份 PDF、笔记和阅读历史不会上传到阅屿的服务器——因为阅屿没有公共业务服务器。
-
-## 立即使用
-
-### Windows 便携版
-
-1. 在 GitHub **Releases** 页面下载 `Folio-Portable-x64.zip`。
-2. 将 ZIP 完整解压到任意可写目录。
-3. 双击 `Folio.exe`。
-4. 在设置中填入自己的 DeepSeek API Key，即可开始翻译。
-
-便携版已经包含 Python 运行环境，使用者不需要安装 Python。论文、缓存、设置和桌面窗口数据均位于程序旁的 `data/` 目录；迁移或备份时复制整个 Folio 文件夹即可。
-
-> 请勿直接在 ZIP 预览窗口中运行。未签名的开源构建可能触发 Windows SmartScreen，可核对 Release 中提供的 SHA-256 后继续运行。
-
-### macOS 桌面版
-
-在 Mac 上准备 Python 3.10+（建议 3.12）和 Xcode 命令行工具，在项目根目录运行 `./build_macos.sh`。构建会生成 `dist/Folio.app` 和当前 Python 架构对应的 ZIP（例如 `dist/Folio-macOS-arm64.zip`）。双击 `Folio.app` 即可运行，应用内已包含 Python。
-
-论文库、解析和翻译缓存及诊断日志默认位于 `~/Library/Application Support/Folio`。设置、笔记和书签使用 macOS WebKit 的本地存储。默认构建适合本机测试。[macOS 打包与应用内更新](docs/macos-release.md)介绍了签名、公证和更新源配置。
-
-### 从源码运行
-
-环境要求：Python 3.9+。建议使用 Python 3.10 或更高版本。Windows 上运行：
-
-```powershell
-python -m venv .venv
-.venv\Scripts\pip install -r backend\requirements.txt
-.venv\Scripts\python -m uvicorn main:app --app-dir backend --host 127.0.0.1 --port 8000
-```
-
-打开 `http://127.0.0.1:8000`。也可以直接运行 `start.bat`，由脚本创建虚拟环境、安装依赖并启动应用。
-
-macOS 上可直接启动桌面窗口：
+以下命令使用 macOS 和 Python 3.12。应用通过 WKWebView 显示阅读界面，本机服务默认监听 `127.0.0.1:17865`。运行前请退出已安装的 Folio，以免端口冲突。
 
 ```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r backend/requirements-desktop.txt
-.venv/bin/python backend/desktop.py
+git clone https://github.com/Albertyang0x0/Folio.git
+cd Folio
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r backend/requirements-desktop.txt
+python backend/desktop.py
 ```
 
-## 构建 Windows 便携版
+退出应用后，可在同一虚拟环境中运行离线测试并构建本机架构的安装包。
 
-```powershell
-build_portable.bat
+```bash
+python -m unittest discover -s tests -v
+./build_macos.sh
 ```
 
-脚本会安装桌面构建依赖、使用 PyInstaller 生成无控制台的 onedir 应用，并输出：
+构建结果在 `dist/`。签名、公证及可选的 Sparkle 更新源配置见 [macOS 发布说明](docs/macos-release.md)。Windows 开发环境可用 `start.bat` 初始化，运行 `build_portable.bat` 构建便携版。
 
-```text
-dist/Folio-Portable-x64.zip
-```
-
-桌面外壳基于 pywebview 与 Edge WebView2。Windows 11 和大多数 Windows 10 已预装 WebView2 Runtime。
-
-## 数据与隐私
-
-| 数据 | 保存位置 | 是否发送到第三方 |
-| --- | --- | --- |
-| 原始 PDF | 本机 `data/uploads/` | 否 |
-| 页面解析与译文缓存 | 本机 `data/` | 否 |
-| API Key | 当前浏览器或桌面 WebView 本地存储 | 仅用于请求你配置的翻译接口 |
-| 待翻译正文 | 不建立公共云端副本 | 是，发送到你配置的 DeepSeek API |
-| 笔记、书签与阅读进度 | 本机存储 | 否 |
-
-本地服务只监听 `127.0.0.1`。错误日志不会记录 API Key 或上游服务的原始响应正文。
-
-## 技术栈
-
-| 层次 | 技术 |
-| --- | --- |
-| PDF 解析与导出 | PyMuPDF |
-| 本地 API | FastAPI + Uvicorn |
-| PDF 渲染 | pdf.js |
-| 译文排版 | Canvas 2D + 自定义段落、公式与保护区布局 |
-| 翻译服务 | DeepSeek Chat Completions API |
-| 桌面外壳 | pywebview + Edge WebView2（Windows）/ WKWebView（macOS） |
-| 便携版构建 | PyInstaller |
-
-## 项目结构
-
-```text
-Folio/
-├── backend/              PDF 提取、翻译、缓存、导出与桌面入口
-├── frontend/             阅读器界面、pdf.js 渲染、搜索与笔记
-├── docs/images/          README 界面截图
-├── packaging/            便携版说明、构建依赖与版本信息
-├── scripts/              前端本地依赖下载脚本
-├── FolioPortable.spec    PyInstaller 配置
-├── build_portable.bat    Windows 便携版构建入口
-└── start.bat             源码开发启动入口
-```
-
-
-## 参与贡献
-
-欢迎提交 Issue、排版失败样例和 Pull Request。反馈 PDF 排版问题时，请尽量提供：
-
-1. 出问题的页码与阅读模式；
-2. 原文和译文截图；
-3. 是否包含双栏、表格、算法或复杂公式；
-4. 可公开分享的最小 PDF 样例，或能够复现结构的合成文件。
-
-请不要在 Issue、日志或截图中提交 DeepSeek API Key、未公开论文或其他敏感信息。
-
-## License
-
-阅屿 · Folio 以 [MIT License](LICENSE) 开源。
-
----
-
-<p align="center">
-  <em>收好每一篇论文，接着上一次思考。</em>
-</p>
+[反馈问题](https://github.com/Albertyang0x0/Folio/issues) · [MIT 许可证](LICENSE)

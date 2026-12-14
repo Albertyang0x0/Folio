@@ -1,205 +1,85 @@
 <p align="center">
-  <img src="frontend/assets/yueyu-glacier.png" width="112" alt="Yueyu Folio glacier logo">
+  <img src="frontend/assets/yueyu-glacier.png" width="88" alt="">
 </p>
-
-<h1 align="center">Yueyu · Folio</h1>
-
+<h1 align="center">Folio · 阅屿</h1>
+<p align="center">Skim a paper, read it in translation, and follow the evidence back to the original PDF.</p>
 <p align="center">
-  <strong>Keep papers looking like papers—even after translation.</strong><br>
-  A local-first academic reader for layout-preserving translation, focused reading, and contextual notes.
+  <a href="https://github.com/Albertyang0x0/Folio/releases/download/v0.3.0/Folio-0.3.0-macOS-arm64.dmg"><strong>Download for macOS · Apple Silicon</strong></a>
+  · <a href="https://github.com/Albertyang0x0/Folio/releases/tag/v0.3.0">v0.3.0</a>
+  · <a href="README.md">简体中文</a>
 </p>
 
-<p align="center">
-  <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS-1d4e73?style=flat-square">
-  <img alt="Python" src="https://img.shields.io/badge/Python-3.9%2B-3776ab?style=flat-square&logo=python&logoColor=white">
-  <img alt="Local first" src="https://img.shields.io/badge/data-local--first-2b7a78?style=flat-square">
-  <img alt="License" src="https://img.shields.io/badge/license-MIT-5b6b82?style=flat-square">
-</p>
+Folio is a desktop PDF reader for research papers. Start with the motivation, method and findings, then jump to the passages you want to study. Select a sentence in the original or the translation to ask a follow-up question beside the page.
 
-<p align="center">
-  <a href="README.md">简体中文</a> · <strong>English</strong>
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/folio-ai-dark.png">
+  <img src="docs/images/folio-ai.png" width="100%" alt="Folio showing page thumbnails, the original PDF and a sidebar for questions about the paper">
+</picture>
 
-<p align="center">
-  <a href="https://github.com/Albertyang0x0/Folio/releases/latest/download/Folio-Portable-x64.zip"><strong>↓ Download the latest Windows portable build</strong></a><br>
-  <sub>Extract and run—no separate Python installation required · <a href="https://github.com/Albertyang0x0/Folio/releases/latest">Release notes</a></sub>
-</p>
+## Download and install
 
-<p align="center">
-  <img src="docs/images/folio-home.png" width="100%" alt="Yueyu Folio paper library with its glacier-glass interface">
-</p>
+| Platform | Download | Version |
+| --- | --- | --- |
+| macOS · Apple Silicon (M series) | [DMG](https://github.com/Albertyang0x0/Folio/releases/download/v0.3.0/Folio-0.3.0-macOS-arm64.dmg) · [ZIP](https://github.com/Albertyang0x0/Folio/releases/download/v0.3.0/Folio-0.3.0-macOS-arm64.zip) · [SHA-256](https://github.com/Albertyang0x0/Folio/releases/download/v0.3.0/SHA256SUMS.txt) | v0.3.0 · Choose either format |
+| Windows · x64 | [Portable ZIP](https://github.com/Albertyang0x0/Folio/releases/download/v0.1.0/Folio-Portable-x64.zip) | Earlier v0.1.0 build with a different feature set |
 
-## Why Folio
+**On macOS**, open the DMG and drag Folio into Applications. If you chose the ZIP, unzip it first and move the app to Applications. To upgrade, quit Folio, replace the existing app and launch it from Applications. This build uses manual updates from [GitHub Releases](https://github.com/Albertyang0x0/Folio/releases).
 
-Folio is a local academic paper reader and translator built through **vibe coding**.
+> The Mac app has an ad hoc signature. It has no Apple Developer ID signature or Apple notarization. macOS may block the first launch. You can also run Folio from source using the instructions below.
 
-Many paper translation tools flatten a document into a stream of text, discarding its columns, heading hierarchy, figure placement, equation numbers, and citation structure. The result may be readable, but it is difficult to compare against the original paragraph by paragraph. Asking an agent to reconstruct an entire translated document is another option, but it requires substantial context, consumes more tokens, and often produces results that vary with the model and prompt.
+## Read your first paper
 
-Folio aims for a practical balance between translation efficiency and layout fidelity. It extracts paragraph coordinates, typography, and page structure from the PDF; identifies and protects figures, tables, equations, algorithms, and citations; translates only the prose that needs translation; and places the result back into the corresponding regions. You can compare source and translation at a glance, or read the paper like a regular PDF—searching, zooming, highlighting, and capturing ideas as you go.
+The interface is in Simplified Chinese. The labels below match the Mac app.
 
+1. **Add a PDF.** Click **添加论文** in the library or press `⌘ O`. Files can be up to 80 MB. Reading the original, searching, bookmarking and taking notes work without an API key.
+2. **Connect your model.** Press `⌘ ,` to open settings. Enter your [DeepSeek API key](https://platform.deepseek.com/), test the connection with **测试连接**, then click **保存**. Translation, overviews and chat share these settings. You can change the target language, edit the translation prompt or restore the default.
+3. **Decide what to read closely.** Click **速览** for an overview of the research question, method and experimental findings. Follow the source links to check the authors’ wording.
+4. **Compare passages.** Switch between the original (**原文**), side-by-side view (**对照**) and translation (**译文**). Linked scrolling follows corresponding paragraphs. Folio tries to keep figures, equations and references in their original positions.
+5. **Ask about the paper.** Press `⌘ J` to open **AI 阅读** or select a passage and click **问 AI**. Press `Enter` to send or `Shift Enter` for a new line. Stop a streaming answer, ask a follow-up or click a valid citation to return to the passage.
 
-## Highlights
+For example, try selecting the authors’ discussion of an ablation study and asking a question you can check against the PDF.
 
-### High-fidelity translated layouts
+> Which metric changed the most when the authors removed this module? Give the baseline, the change and the page number. If the text omits the numbers, which table should I check? Answer in English.
 
-- Preserve page dimensions, columns, paragraph positions, font sizes, bold text, and italics.
-- Keep images, figures, tables, and algorithm blocks intact instead of asking the language model to rewrite them.
-- Preserve citations verbatim so author names, years, and citation order are not mistranslated or split apart.
-- Reuse the original PDF glyphs for inline equations and align them to the surrounding text baseline.
-- Treat display equations, fractions, and equation numbers as coherent units to reduce splitting, displacement, and ordering errors.
-- Reflow and resize longer translations while extending the translated page when necessary to avoid overlapping text.
+**Check the evidence.** The model receives extracted text and cannot see figures. Scans need OCR first. Multi-column layouts, multiline equations and complex tables may yield incomplete text. A citation helps locate the passage, but you should verify claims and numbers in the original.
 
-<p align="center">
-  <img src="docs/images/folio-translation.png" width="100%" alt="Yueyu Folio side-by-side source and translated paper view">
-</p>
+## Pick up where you left off
 
-### More than translation
+The library remembers your reading position. Press `⌘ F` to search titles and filenames in the library or text in an open paper. Highlights and notes take you back to marked passages and leave the original PDF unchanged.
 
-- Switch between continuous, single-page, and side-by-side reading modes.
-- Zoom the source and translation independently, or hide the source to focus on the translation.
-- Search the full paper with exact word-level highlights rather than highlighting entire paragraphs.
-- Select and copy native PDF text in continuous and single-page modes.
-- Browse thumbnails, the document outline, and bookmarks from one navigation panel.
-
-### Contextual highlights and notes
-
-Select text in continuous or single-page mode to create a note anchored to its exact location in the paper. Highlights can be shown or hidden at any time, and clicking a note takes you back to the corresponding page and passage. Notes stay on your computer, never modify the original PDF, and are never sent to the translation service.
-
-<p align="center">
-  <img src="docs/images/folio-notes.png" width="100%" alt="Yueyu Folio text highlight and paper notes sidebar">
-</p>
-
-### A paper library of your own
-
-- Build a local paper library and prefer complete titles extracted from PDF content over unreliable filenames.
-- Search by title and sort papers by most recent reading time.
-- Restore the page, reading mode, zoom level, and scroll position for every paper.
-- Group multiple PDF versions of the same work while preserving each version's individual reading state.
-- Inspect storage usage by category and safely clear translation caches that can be regenerated.
-
-## How it works
-
-```mermaid
-flowchart LR
-    A[Local PDF] --> B[Extract page structure with PyMuPDF]
-    B --> C{Classify content}
-    C -->|Prose| D[Translate with DeepSeek]
-    C -->|Equations / figures / algorithms / citations| E[Preserve original content]
-    D --> F[Reflow with pdf.js + Canvas]
-    E --> F
-    F --> G[Compare / annotate / export]
-```
-
-The PDF itself always remains on your computer. Only prose that needs translation is sent to the DeepSeek API according to your settings. Images, the complete PDF, notes, and reading history are never uploaded to a Folio server—Folio has no public application server.
-
-## Get started
-
-### Windows portable edition
-
-1. Download `Folio-Portable-x64.zip` from the GitHub **Releases** page.
-2. Extract the complete archive to any writable directory.
-3. Double-click `Folio.exe`.
-4. Enter your own DeepSeek API key in Settings and start translating.
-
-The portable edition includes its own Python runtime, so end users do not need to install Python. Papers, caches, settings, and desktop window data live in the `data/` directory beside the application. To migrate or back up Folio, copy the entire Folio folder.
-
-> Do not run Folio directly from the ZIP preview. Unsigned open-source builds may trigger Windows SmartScreen; compare the file against the SHA-256 published with the Release before continuing.
-
-### macOS desktop edition
-
-On your Mac, install Python 3.10+ (3.12 recommended) and the Xcode Command Line Tools. Run `./build_macos.sh` from the project root to produce `dist/Folio.app` and a ZIP for the architecture of the Python interpreter, such as `dist/Folio-macOS-arm64.zip`. Double-click `Folio.app` to run it with the bundled Python runtime.
-
-The library, caches, and diagnostic logs default to `~/Library/Application Support/Folio`. Settings, notes, and bookmarks use macOS WebKit storage. See the [macOS release guide](docs/macos-release.md) for Developer ID signing, Apple notarization, and in-app updates.
-
-To run the macOS desktop window from source:
-
-```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -r backend/requirements-desktop.txt
-.venv/bin/python backend/desktop.py
-```
-
-### Run the development server on Windows
-
-Requirements: Windows and Python 3.9+. Python 3.10 or later is recommended.
-
-```powershell
-python -m venv .venv
-.venv\Scripts\pip install -r backend\requirements.txt
-.venv\Scripts\python -m uvicorn main:app --app-dir backend --host 127.0.0.1 --port 8000
-```
-
-Open `http://127.0.0.1:8000`. Alternatively, run `start.bat` to create the virtual environment, install dependencies, and start the application automatically.
-
-## Build the Windows portable edition
-
-```powershell
-build_portable.bat
-```
-
-The script installs the desktop build dependencies, creates a windowed onedir application with PyInstaller, and outputs:
-
-```text
-dist/Folio-Portable-x64.zip
-```
-
-The desktop shell uses pywebview and Edge WebView2. Windows 11 and most Windows 10 installations already include the WebView2 Runtime.
+![Library with a resume shortcut, unread and archived filters, and progress by paper](docs/images/folio-home.png)
 
 ## Data and privacy
 
-| Data | Stored in | Sent to a third party? |
-| --- | --- | --- |
-| Original PDFs | Local `data/uploads/` | No |
-| Parsed pages and translation cache | Local `data/` | No |
-| API key | Current browser or desktop WebView local storage | Only used to call the translation endpoint you configure |
-| Prose to translate | No public Folio cloud copy | Yes, sent to your configured DeepSeek API |
-| Notes, bookmarks, and reading progress | Local storage | No |
-
-The local service listens only on `127.0.0.1`. Error logs do not record API keys or raw upstream response bodies.
-
-## Technology
-
-| Layer | Technology |
+| Activity | Data handling |
 | --- | --- |
-| PDF parsing and export | PyMuPDF |
-| Local API | FastAPI + Uvicorn |
-| PDF rendering | pdf.js |
-| Translation layout | Canvas 2D with custom paragraph, equation, and protected-region layout |
-| Translation service | DeepSeek Chat Completions API |
-| Windows desktop shell | pywebview + Edge WebView2 |
-| Portable packaging | PyInstaller |
+| Importing and reading | On macOS, PDF copies, parsed layouts, reading positions, cached translations and overviews live in `~/Library/Application Support/Folio/` by default. |
+| Settings and notes | The WebView stores the API key, notes, bookmarks and up to 20 recent exchanges per paper in local storage. You can clear a conversation from the sidebar. Backing up the folder above alone will miss this data. |
+| Translation and overview | Folio authenticates with your API key and sends passages for translation or extracted paper text for an overview to the configured provider. |
+| Asking questions | Each request includes the question, page number, any selection, paper text and up to four recent completed exchanges. The text can cover the whole paper. For longer papers, Folio prioritizes the current page, selected passages and pages named in the question. |
 
-## Project structure
+These AI features send text. The original PDF file and page images stay on your device. Check that you have permission to share the text with the provider before using these features. Your provider may charge for API usage.
 
-```text
-Folio/
-├── backend/              PDF extraction, translation, caching, export, and desktop entry point
-├── frontend/             Reader UI, pdf.js rendering, search, and notes
-├── docs/images/          README screenshots
-├── packaging/            Portable documentation, build dependencies, and version metadata
-├── scripts/              Frontend vendor download utilities
-├── FolioPortable.spec    PyInstaller configuration
-├── build_portable.bat    Windows portable build entry point
-└── start.bat             Source development launcher
+## Run from source
+
+These commands use macOS and Python 3.12. Folio displays the reader in WKWebView and runs a local service on `127.0.0.1:17865` by default. Quit any installed instance before starting a development copy.
+
+```bash
+git clone https://github.com/Albertyang0x0/Folio.git
+cd Folio
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r backend/requirements-desktop.txt
+python backend/desktop.py
 ```
 
-## Contributing
+After quitting the app, run the offline tests and build for your Mac’s architecture in the same virtual environment.
 
-Issues, failing layout examples, and pull requests are welcome. When reporting a PDF layout problem, please include:
+```bash
+python -m unittest discover -s tests -v
+./build_macos.sh
+```
 
-1. The affected page and reading mode.
-2. Screenshots of both the source and translated views.
-3. Whether the page contains multiple columns, tables, algorithms, or complex equations.
-4. A minimal PDF that can be shared publicly, or a synthetic document that reproduces the same structure.
+Builds appear in `dist/`. See the [macOS release guide](docs/macos-release.md) for signing, notarization and optional Sparkle updates. On Windows, use `start.bat` to initialize the environment and `build_portable.bat` to build the portable app.
 
-Never include a DeepSeek API key, an unpublished paper, or other sensitive information in an issue, log, or screenshot.
-
-## License
-
-Yueyu · Folio is open source under the [MIT License](LICENSE).
-
----
-
-<p align="center">
-  <em>Keep every paper. Continue every thought.</em>
-</p>
+[Report an issue](https://github.com/Albertyang0x0/Folio/issues) · [MIT License](LICENSE)

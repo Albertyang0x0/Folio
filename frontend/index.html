@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>阅屿 · Folio — 论文阅读与翻译</title>
 <meta name="application-name" content="阅屿 · Folio">
-<meta name="theme-color" content="#e5edf5">
+<meta name="theme-color" content="#f6f8fb">
 <link rel="icon" type="image/png" href="assets/yueyu-glacier.png">
 <link rel="apple-touch-icon" href="assets/yueyu-glacier.png">
 <link rel="stylesheet" href="style.css">
@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="library.css">
 <link rel="stylesheet" href="duo.css">
 <link rel="stylesheet" href="reader-ui.css">
+<link rel="stylesheet" href="paper-chat.css">
 </head>
 <body>
 
@@ -37,26 +38,10 @@
         <button type="button" class="v" data-view="translation" aria-pressed="false">译文</button>
       </div>
       <div class="reader-actions">
-        <div class="reader-pair-tools hidden" id="readerPairTools" role="group" aria-label="双栏控制">
-          <select id="duoZoomTarget" aria-label="缩放哪一栏" title="缩放哪一栏">
-            <option value="original">原文</option>
-            <option value="translation">译文</option>
-          </select>
-          <button class="icon" id="btnDuoSync" type="button" aria-label="同步滚动" aria-pressed="false" title="按对应段落同步滚动">
-            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 7 2-2a4.2 4.2 0 0 1 6 6l-2 2m-2 4-2 2a4.2 4.2 0 0 1-6-6l2-2m1 4 6-6"/></svg>
-          </button>
-        </div>
-        <div class="zoom" id="zoomControls">
-          <button class="z" id="btnZoomOut" title="缩小">−</button>
-          <span class="zval" id="zoomVal">100%</span>
-          <button class="z" id="btnZoomIn" title="放大">＋</button>
-          <button class="btn small" id="btnFitWidth" title="适应阅读区宽度" aria-pressed="true">适宽</button>
-        </div>
-        <button class="btn small quiet" id="btnPaperOverview" type="button" aria-haspopup="dialog">论文速览</button>
+        <button class="btn small quiet" id="btnPaperOverview" type="button" aria-haspopup="dialog" title="论文速览" aria-label="论文速览"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h10M4 10h8M4 15h6M4 20h7M17.5 9.5c-.6 4-1.5 5-5 5.5 3.5.5 4.4 1.5 5 5.5.6-4 1.5-5 5-5.5-3.5-.5-4.4-1.5-5-5.5Z"/></svg><span>速览</span></button>
         <button class="icon" id="btnDocumentSearch" title="搜索文档（Ctrl+F）" aria-label="搜索文档"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16 16 4.5 4.5"/></svg></button>
         <button class="icon" title="论文笔记" aria-label="论文笔记" id="btnNotes" aria-controls="notesSidebar" aria-expanded="false"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-8M9 15l1-4L18 3l3 3-8 8-4 1Z"/></svg><span id="noteCount">0</span></button>
-        <span class="hidden" id="translationQueueStatus" role="status"></span>
-        <button class="btn small hidden" id="readerSaveStatus" aria-live="polite" title="阅读状态保存情况"></button>
+        <button class="btn quiet" id="btnPaperChat" type="button" aria-controls="chatSidebar" aria-expanded="false" aria-keyshortcuts="Meta+J Control+J"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3C9 9 8 10 2 11c6 1 7 2 8 8 1-6 2-7 8-8-6-1-7-2-8-8ZM19 2v5m-2.5-2.5h5M19 16v5m-2.5-2.5h5"/></svg>AI 阅读</button>
         <details id="readerViewMenu" class="reader-view-menu">
           <summary class="icon" title="视图与更多操作" aria-label="视图与更多操作">
             <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
@@ -150,6 +135,7 @@
                 <span id="translationMessage" role="alert"></span>
                 <button class="btn small" id="btnRetryTranslation" type="button">重试</button>
               </div>
+              <div id="translationPlaceholder" class="hidden" role="status"></div>
               <div class="duo-page">
                 <canvas id="duoTrans" class="page-canvas"></canvas>
                 <div id="duoTranslationText" class="duo-translation-text" aria-label="译文文字层"></div>
@@ -160,15 +146,57 @@
       </div>
     </main>
 
-    <aside id="notesSidebar" class="notes-sidebar hidden" aria-label="论文笔记" inert>
-      <div class="notes-heading">
+    <div id="inspector" data-panel="chat" inert>
+    <aside id="chatSidebar" aria-label="AI 阅读" inert>
+      <header class="inspector-header">
+        <h2><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3C9 9 8 10 2 11c6 1 7 2 8 8 1-6 2-7 8-8-6-1-7-2-8-8ZM19 2v5m-2.5-2.5h5M19 16v5m-2.5-2.5h5"/></svg>AI 阅读</h2>
+        <button type="button" class="icon" id="btnClearChat" title="清空这篇论文的对话" aria-label="清空这篇论文的对话"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg></button>
+        <button type="button" class="icon" id="btnCloseChat" title="收起 AI 阅读" aria-label="收起 AI 阅读"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </header>
+      <div id="chatScroll" tabindex="0" aria-label="本篇论文的对话">
+        <section id="chatWelcome">
+          <svg class="chat-art" viewBox="0 0 78 60" aria-hidden="true">
+            <path d="M6 23q21-1 32 8 12-9 32-8v28q-18 0-32 6-16-7-32-6z" fill="currentColor" opacity=".13"/>
+            <path d="M10 18q14 0 28 10 14-10 28-10v28q-14 0-28 8-14-8-28-8z" fill="var(--surface)" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="m10 43 12-14 6 8 3-3 7 9 10-13 6 6 12-12v22q-13 0-28 8-16-8-28-8z" fill="currentColor" opacity=".18"/>
+            <path d="M38 29v24" stroke="currentColor" stroke-width="2"/>
+            <path d="M45 1Q43 11 34 12q9 1 11 11 1-10 10-11Q46 11 45 1M24 7q-1 5-6 6 5 1 6 6 1-5 6-6-5-1-6-6" fill="currentColor"/>
+          </svg>
+          <h3>从哪里开始读？</h3>
+          <p id="chatTitle"></p>
+          <div id="chatSuggestions">
+            <button type="button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 17c0-3-3-4-3-8a7 7 0 0 1 14 0c0 4-3 5-3 8ZM10 21h4"/></svg><span>这篇论文解决了什么问题？</span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+            <button type="button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg><span>用一个例子讲清核心方法</span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+            <button type="button"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v17h17M9 15v-4m5 4V6m5 9V9"/></svg><span>哪些实验支撑了主要结论？</span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+          </div>
+        </section>
+        <div id="chatMessages"></div>
+      </div>
+      <div class="chat-foot">
+        <div class="chat-setup hidden" id="chatSetup">提问前，请先配置 DeepSeek。<button type="button" class="btn small" id="btnChatSetup">打开设置</button></div>
+        <form id="chatForm">
+          <div class="chat-selection hidden" id="chatSelection"><span></span><button class="icon small" id="btnRemoveSelection" type="button" aria-label="移除选文"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+          <textarea rows="2" id="chatInput" maxlength="4000" placeholder="向这篇论文提问…" aria-label="向这篇论文提问" aria-describedby="chatPrivacy"></textarea>
+          <div class="chat-tools">
+            <button type="button" id="chatPage" title="请 AI 讲解当前页"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H5v18h14V8l-5-5ZM14 3v5h5M9 12h6m-6 4h5"/></svg><span></span></button>
+            <button type="button" id="chatModel" title="模型设置"></button>
+            <button type="submit" class="icon" id="btnChatSend" aria-label="发送问题" title="发送问题（Enter），换行（Shift + Enter）"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button>
+            <button type="button" class="icon hidden" id="btnChatStop" aria-label="停止生成" title="停止生成"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6z"/></svg></button>
+          </div>
+        </form>
+        <p id="chatPrivacy">提问将发送论文文本和近期对话，本机保留最近 20 轮。</p>
+        <span id="chatStatus" class="sr-only" role="status"></span>
+      </div>
+    </aside>
+    <aside id="notesSidebar" class="notes-sidebar" aria-label="论文笔记" inert>
+      <div class="notes-heading inspector-header">
         <h2>论文笔记</h2>
         <div class="notes-actions">
           <button class="btn small quiet hidden" id="btnToggleMarks" type="button" aria-pressed="true">隐藏标记</button>
-          <button class="icon small" id="btnCloseNotes" aria-label="收起笔记栏" title="收起笔记栏">×</button>
+          <button class="icon small" id="btnCloseNotes" aria-label="收起笔记栏" title="收起笔记栏"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
         </div>
       </div>
-      <p class="notes-hint">留住此刻的想法。选中文字，即可添加笔记。</p>
+      <p class="notes-hint">选中原文即可添加笔记，点击笔记可定位原文。</p>
       <div id="notesList" class="notes-list" aria-label="本篇论文的笔记"></div>
       <div id="noteEditor" class="note-editor hidden">
         <div class="note-location"><button id="btnLocateNote" class="btn small">定位原文</button><span id="notePageLabel"></span></div>
@@ -177,70 +205,122 @@
         <textarea id="noteBody" placeholder="记录想法、问题或总结…"></textarea>
         <div class="note-editor-footer"><span id="noteSaveStatus" role="status" aria-live="polite"></span><button id="btnDeleteNote" class="btn small">删除批注</button></div>
       </div>
-      <p class="notes-local">仅保存在当前浏览器本地；清除网站数据会删除笔记。</p>
+      <p class="notes-local">笔记保存在本机。清除站点数据会同时删除笔记。</p>
     </aside>
+    </div>
   </div>
-
-  <!-- 底部 HUD -->
-  <div id="hud">
-    <button class="pgbtn" id="btnPrev" title="上一页">‹</button>
-    <span class="hud-label">页码</span><input type="number" id="pageInput" min="1" value="1" aria-label="当前页码">
-    <span class="page-total">/ <span id="pageCount">0</span></span>
-    <button class="pgbtn" id="btnNext" title="下一页">›</button>
-  </div>
+  <footer id="hud" aria-label="阅读控制">
+    <div class="reading-position">
+      <button class="icon pgbtn" id="btnPrev" title="上一页" aria-label="上一页"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+      <input type="number" id="pageInput" min="1" value="1" aria-label="当前页码">
+      <span class="page-total">/ <span id="pageCount">0</span></span>
+      <button class="icon pgbtn" id="btnNext" title="下一页" aria-label="下一页"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+    </div>
+    <input id="pageSlider" type="range" min="1" max="1" step="1" value="1" aria-label="跳转页码">
+    <div class="reading-tools">
+        <span class="hidden" id="translationQueueStatus" role="status"></span>
+        <button class="btn small hidden" id="readerSaveStatus" aria-live="polite" title="阅读状态保存情况"></button>
+        <div class="reader-pair-tools hidden" id="readerPairTools" role="group" aria-label="双栏控制">
+          <select id="duoZoomTarget" aria-label="缩放哪一栏" title="缩放哪一栏">
+            <option value="original">原文</option>
+            <option value="translation">译文</option>
+          </select>
+          <button class="icon" id="btnDuoSync" type="button" aria-label="同步滚动" aria-pressed="false" title="按对应段落同步滚动">
+            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 7 2-2a4.2 4.2 0 0 1 6 6l-2 2m-2 4-2 2a4.2 4.2 0 0 1-6-6l2-2m1 4 6-6"/></svg>
+          </button>
+        </div>
+        <div class="zoom" id="zoomControls">
+          <button class="z" id="btnZoomOut" title="缩小">−</button>
+          <span class="zval" id="zoomVal">100%</span>
+          <button class="z" id="btnZoomIn" title="放大">＋</button>
+          <button class="btn small" id="btnFitWidth" title="适应阅读区宽度" aria-pressed="true">适宽</button>
+        </div>
+    </div>
+  </footer>
 </div>
 
 <!-- ============ 本地论文库 ============ -->
 <main id="uploadScreen" aria-label="论文管理首页">
+  <aside class="library-rail" aria-label="论文库侧栏">
+    <div class="library-brand" role="img" aria-label="阅屿 · Folio">
+      <img src="assets/yueyu-glacier.png" width="36" height="36" alt="" draggable="false">
+      <span>阅屿<small lang="en">Folio</small></span>
+    </div>
+    <div id="libraryFilter" role="group" aria-label="筛选论文">
+      <button data-library-filter="all" aria-pressed="true" title="全部论文" aria-label="全部论文">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1.2"/><path d="M3 8h5m3-4v16m2.8-15 4.1-1.1L22 18.8l-4.1 1.1z"/></svg>
+        <span>全部论文</span><span class="library-total"></span>
+      </button>
+      <button data-library-filter="unread" aria-pressed="false" title="未读" aria-label="未读">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-8M8 12h6m-6 4h4"/><circle cx="18.5" cy="5" r="3" fill="currentColor" stroke="none"/></svg>
+        <span>未读</span><span class="library-total"></span>
+      </button>
+      <button data-library-filter="archived" aria-pressed="false" title="已归档" aria-label="已归档">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="4.5" rx="1.5"/><path d="M4 9v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9m-10.5 4h5"/></svg>
+        <span>已归档</span><span class="library-total"></span>
+      </button>
+    </div>
+    <div class="library-utilities">
+      <button id="btnStorage" title="管理本机存储" aria-label="管理本机存储">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6M4 11.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg><span>本机存储</span>
+      </button>
+      <button id="btnLibrarySettings" title="设置" aria-label="设置">
+        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 3-.6 2.3-2 .9L5.3 6l-2 3.5 1.5 1.7v2l-1.5 1.6 2 3.5 2.2-.5 2 .9.5 2.3h4l.6-2.3 2-.9 2.2.5 2-3.5-1.5-1.6v-2l1.5-1.7-2-3.5-2.2.4-2-.9L14 3Z"/><circle cx="12" cy="12" r="3"/></svg><span>设置</span>
+      </button>
+    </div>
+  </aside>
   <div class="library-shell">
-    <header class="library-brandbar">
-      <div class="brand" role="img" aria-label="阅屿 · Folio" title="阅屿 · Folio">
-        <img class="logo" src="assets/yueyu-glacier.png" width="44" height="44" alt="" draggable="false">
-        <span class="brand-name">阅屿<span class="brand-latin" lang="en">Folio</span></span>
-      </div>
-      <span class="library-local"><span class="status-dot" aria-hidden="true"></span>本地论文库</span>
-      <div class="library-actions">
+    <header class="library-heading">
+      <h1 id="libraryListTitle">论文库</h1>
+      <div id="librarySearchBox" class="library-search hidden">
         <button class="icon" id="btnLibrarySearch" title="搜索论文标题（Ctrl+F）" aria-label="搜索论文标题"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16 16 4.5 4.5"/></svg></button>
-        <button class="btn quiet storage-entry" id="btnStorage" title="管理本机存储"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6M4 11.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>存储</button>
-        <button class="icon" id="btnLibrarySettings" title="设置" aria-label="设置"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 3-.6 2.3-2 .9L4.3 6l-2 3.5 1.5 1.7v2l-1.5 1.6 2 3.5 2.2-.5 2 .9L9 21h4l.6-2.3 2-.9 2.2.5 2-3.5-1.5-1.6v-2l1.5-1.7-2-3.5-2.2.4-2-.9L13 3Z"/><circle cx="11" cy="12" r="3"/></svg></button>
-        <button class="btn primary" id="btnLibraryAdd"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>添加论文</button>
+        <input id="librarySearch" type="search" placeholder="搜索标题或文件名" aria-label="搜索标题或文件名" autocomplete="off">
+        <kbd id="librarySearchShortcut" aria-hidden="true">Ctrl F</kbd>
+        <button id="librarySearchClear" class="icon hidden" aria-label="清空搜索">×</button>
       </div>
+      <button class="btn primary" id="btnLibraryAdd"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>添加论文</button>
     </header>
-    <section class="library-heading"><h1>论文库</h1></section>
-    <div class="library-overview" id="libraryOverview">
+    <div id="libraryOverview" class="hidden">
       <section id="resumeCard" class="resume-card hidden" aria-labelledby="resumeTitle">
-        <div class="resume-landscape" aria-hidden="true"></div>
-        <div class="resume-content">
-          <div class="resume-topline"><span class="resume-label"><span class="status-dot" aria-hidden="true"></span>继续上次阅读</span><time id="resumeTime"></time></div>
-          <h2 id="resumeTitle"></h2>
-          <div class="resume-bottom"><div class="resume-reading"><div class="resume-details"><span id="resumePosition"></span><span id="resumeMode"></span></div><div id="resumeProgress" class="resume-progress"></div></div>
-          <button id="btnResumePaper" class="btn primary">继续阅读<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button></div>
+        <div class="resume-topline">
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C9.5 4 5 4 2.5 4.5v14c3-.5 6.5-.5 9.5 1.5 3-2 6.5-2 9.5-1.5v-14C19 4 14.5 4 12 6.5V20"/></svg>
+          上次阅读<time id="resumeTime"></time>
+        </div>
+        <h2 id="resumeTitle"></h2>
+        <div class="resume-bottom">
+          <button id="btnResumePaper">继续阅读<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+          <div id="resumeProgress"></div><span id="resumePosition"></span><span id="resumeMode"></span>
         </div>
       </section>
       <button id="dropZone" class="hidden" type="button">
-        <span class="import-illustration" aria-hidden="true"><svg viewBox="0 0 40 48"><path d="M25 2H6a3 3 0 0 0-3 3v38a3 3 0 0 0 3 3h28a3 3 0 0 0 3-3V14L25 2Z"/><path d="M25 2v12h12M12 25h16M12 31h11"/></svg></span>
-        <span class="import-copy"><strong>添加论文</strong><span>拖入或选择 PDF，可一次添加多份。每份最大 80 MB。</span></span>
-        <svg class="ui-icon import-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>
+        <svg class="library-stack" viewBox="0 0 120 100" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+          <rect x="21" y="18" width="54" height="68" rx="6" transform="rotate(-15 48 52)" fill="currentColor" opacity=".22"/>
+          <rect x="45" y="17" width="54" height="68" rx="6" transform="rotate(15 72 51)" fill="currentColor" opacity=".38"/>
+          <path d="M38 8h34l16 16v53a5 5 0 0 1-5 5H38a5 5 0 0 1-5-5V13a5 5 0 0 1 5-5Z" fill="var(--surface)"/>
+          <path d="M72 8v12a4 4 0 0 0 4 4h12M44 29h17M44 39h33M44 48h33M44 57h20" />
+          <circle cx="83" cy="75" r="15" fill="currentColor"/><path d="M76 75h14m-7-7v14" stroke="var(--surface)" stroke-width="2.2"/>
+        </svg>
+        <strong>添加第一篇论文</strong>
+        <span>把 PDF 拖到这里，或点击选择文件</span>
+        <small>支持批量导入，每份最多 80 MB</small>
       </button>
     </div>
-    <section class="upload-card hidden" id="libraryCollection" aria-labelledby="libraryListTitle">
-      <div class="library-collectionbar">
-        <div class="collection-title"><h2 id="libraryListTitle">论文</h2><span id="libraryCount">0 篇</span></div>
-        <div class="library-list-controls">
-          <select id="libraryFilter" aria-label="筛选论文">
-            <option value="all">全部论文</option>
-            <option value="unread">未读</option>
-            <option value="archived">已归档</option>
-          </select>
-          <div class="library-search"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16 16 4.5 4.5"/></svg><input id="librarySearch" type="search" placeholder="搜索标题或文件名" aria-label="搜索标题或文件名" autocomplete="off"><kbd id="librarySearchShortcut" aria-hidden="true">Ctrl F</kbd><button id="librarySearchClear" class="icon small hidden" aria-label="清空搜索">×</button></div>
-        </div>
+    <section class="hidden" id="libraryCollection" aria-labelledby="libraryListTitle">
+      <div class="library-listbar" id="libraryListHeader">
+        <span id="libraryResults" aria-live="polite">论文标题</span><span>阅读进度</span>
+        <span>最近阅读<svg class="ui-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12m-5-5 5 5 5-5"/></svg></span>
       </div>
-      <div class="library-listbar" id="libraryListHeader"><span id="libraryResults" aria-live="polite">按最近阅读排序</span><span>阅读位置</span><span>最近阅读</span><span></span></div>
+      <template id="libraryPaperIcon">
+        <svg class="paper-icon" viewBox="0 0 28 34" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M5 1.5h12.5l9 9V29a3.5 3.5 0 0 1-3.5 3.5H5A3.5 3.5 0 0 1 1.5 29V5A3.5 3.5 0 0 1 5 1.5Z" fill="currentColor" fill-opacity=".055"/>
+          <path d="M17.5 2v6a2.5 2.5 0 0 0 2.5 2.5h6M7.5 15h13M7.5 20h13M7.5 25h8"/>
+        </svg>
+      </template>
       <div id="libraryList" aria-label="论文列表"></div>
-      <div id="libraryEmpty" class="library-empty hidden"><h2 id="libraryEmptyTitle"></h2><p id="libraryEmptyHint"></p></div>
+      <div id="libraryEmpty" class="library-empty hidden" role="status"><h2 id="libraryEmptyTitle"></h2><p id="libraryEmptyHint"></p></div>
       <button id="libraryMore" class="btn hidden">显示更多论文</button>
     </section>
-    <footer class="library-footer"><span class="status-dot" aria-hidden="true"></span><span id="libraryStatus" role="status" aria-live="polite">正在加载论文库…</span><button id="libraryRetry" class="btn small hidden">重试</button></footer>
+    <footer class="library-footer"><span id="libraryStatus" role="status" aria-live="polite">正在加载论文库…</span><button id="libraryRetry" class="btn small hidden">重试</button></footer>
     <dialog id="libraryEditor" class="library-editor" aria-labelledby="libraryEditorTitle">
       <form id="libraryEditorForm">
         <h2 id="libraryEditorTitle">管理论文</h2>
@@ -264,8 +344,8 @@
 <!-- ============ 设置 ============ -->
 <div id="settingsModal" class="modal hidden" inert role="dialog" aria-modal="true" aria-labelledby="settingsTitle" aria-describedby="settingsDescription" tabindex="-1">
   <div class="modal-card">
-    <div class="modal-heading"><div><p class="panel-eyebrow">MAKE IT YOURS</p><h2 id="settingsTitle">翻译设置</h2></div><button id="btnCloseSettings" class="icon" title="关闭设置" aria-label="关闭设置">×</button></div>
-    <p id="settingsDescription" class="modal-description">连接你的模型，按自己的方式阅读。</p>
+    <div class="modal-heading"><div><h2 id="settingsTitle">阅读设置</h2></div><button id="btnCloseSettings" class="icon" title="关闭设置" aria-label="关闭设置">×</button></div>
+    <p id="settingsDescription" class="modal-description">翻译、论文速览与 AI 阅读共用以下模型连接。</p>
     <div class="settings-section"><h3>模型连接</h3>
     <label>DeepSeek API Key
       <div class="key-row">
@@ -273,7 +353,7 @@
         <button class="btn ghost small" id="btnShowKey" type="button">显示</button>
       </div>
     </label>
-    <label>模型
+    <div class="settings-grid"><label>模型
       <select id="setModel">
         <option value="deepseek-flash">deepseek-flash（推荐）</option>
         <option value="deepseek-v4-pro">deepseek-v4-pro</option>
@@ -283,7 +363,11 @@
     </label>
     <label>API 地址
       <input type="text" id="setBaseUrl" placeholder="https://api.deepseek.com">
-    </label>
+    </label></div>
+    </div>
+    <div class="connection-check">
+      <button class="btn small" id="btnTestConnection" type="button">测试连接</button>
+      <span id="connectionStatus" role="status"></span>
     </div>
     <div class="settings-section"><h3>翻译偏好</h3><div class="settings-grid">
     <label>目标语言
@@ -310,11 +394,7 @@
       <p id="translationPromptHint">可调整语气和术语。<code>{target}</code> 会替换为目标语言，留空使用默认值。Folio 会自动附加公式、引用和排版规则。</p>
       <p id="translationPromptStatus" class="hidden" role="status"></p>
     </details>
-    <div class="connection-check">
-      <button class="btn small" id="btnTestConnection" type="button">测试连接</button>
-      <span id="connectionStatus" role="status"></span>
-    </div>
-    <p class="modal-hint">Key 保存在当前浏览器。翻译时，本机后端会将相关文本发送给你配置的 API 服务。
+    <p class="modal-hint">API Key 保存在本机。翻译、速览和提问时，相关论文文本会发送给所选服务。提问还会发送选文和近期对话。
       <a href="https://platform.deepseek.com" target="_blank" rel="noopener noreferrer">获取 API Key →</a>
     </p>
     <div class="modal-actions">
@@ -329,7 +409,7 @@
 <!-- ============ 存储管理 ============ -->
 <div id="storageModal" class="modal hidden" inert role="dialog" aria-modal="true" aria-labelledby="storageTitle" aria-describedby="storageDescription" tabindex="-1">
   <div class="modal-card storage-card">
-    <div class="modal-heading"><div><p class="panel-eyebrow">LOCAL STORAGE</p><h2 id="storageTitle">本机存储</h2></div><button id="btnCloseStorage" class="icon" title="关闭存储管理" aria-label="关闭存储管理">×</button></div>
+    <div class="modal-heading"><div><h2 id="storageTitle">本机存储</h2></div><button id="btnCloseStorage" class="icon" title="关闭存储管理" aria-label="关闭存储管理">×</button></div>
     <p id="storageDescription" class="modal-description">查看阅屿在这台电脑上的占用，并安全清理可重新生成的译文。</p>
     <section class="storage-summary" aria-labelledby="storageUsedLabel">
       <div class="storage-summary-line"><div><span id="storageUsedLabel">数据目录已使用</span><strong id="storageTotal">正在计算…</strong></div><span id="storageFree">磁盘空间读取中</span></div>
@@ -341,10 +421,10 @@
       <div class="storage-row" data-storage-category="translations"><span class="storage-swatch"></span><div><strong>翻译与速览缓存</strong><small>清理后可重新生成</small></div><div><b class="storage-size">—</b><small class="storage-count"></small></div></div>
       <div class="storage-row" data-storage-category="records"><span class="storage-swatch"></span><div><strong>阅读记录</strong><small>论文信息与阅读位置</small></div><div><b class="storage-size">—</b><small class="storage-count"></small></div></div>
       <div class="storage-row" data-storage-category="other"><span class="storage-swatch"></span><div><strong>其他应用文件</strong><small>日志、桌面窗口等数据</small></div><div><b class="storage-size">—</b><small class="storage-count"></small></div></div>
-      <div class="storage-row" data-storage-category="browser"><span class="storage-swatch"></span><div><strong>笔记、书签与设置</strong><small id="storageProfileLocation">保存在当前浏览器中</small></div><div><b class="storage-size">—</b><small class="storage-count"></small></div></div>
+      <div class="storage-row" data-storage-category="browser"><span class="storage-swatch"></span><div><strong>笔记、书签、对话与设置</strong><small id="storageProfileLocation">保存在当前浏览器中</small></div><div><b class="storage-size">—</b><small class="storage-count"></small></div></div>
     </div>
     <div class="storage-location"><span>论文数据目录</span><code id="storagePath">—</code><div class="storage-location-actions"><button class="btn ghost small hidden" id="btnRevealStoragePath" type="button" disabled>在 Finder 中显示</button><button class="btn ghost small" id="btnCopyStoragePath" type="button" disabled aria-label="复制论文数据目录路径">复制路径</button></div></div>
-    <p id="storageBackupHint" class="modal-hint">备份数据目录会保留 PDF、版面、译文、速览和阅读位置。笔记、书签与设置需另外备份当前浏览器的站点数据。</p>
+    <p id="storageBackupHint" class="modal-hint">备份数据目录会保留 PDF、版面、译文、速览和阅读位置。笔记、书签、对话与设置需另外备份当前浏览器的站点数据。</p>
     <p id="storageError" class="storage-error hidden" role="alert"></p>
     <p class="storage-safety">清理缓存不会删除 PDF、笔记、书签或阅读进度。</p>
     <div class="modal-actions storage-actions">
@@ -377,7 +457,7 @@
         <p id="overviewHint" class="overview-hint hidden"></p>
         <div class="overview-actions">
           <button id="btnGenerateOverview" class="btn primary hidden" type="button">生成速览</button>
-          <button id="btnOverviewSettings" class="btn hidden" type="button">打开翻译设置</button>
+          <button id="btnOverviewSettings" class="btn hidden" type="button">打开设置</button>
         </div>
       </div>
     </div>
@@ -387,8 +467,9 @@
 </dialog>
 
 <div id="selectionToolbar" class="selection-toolbar hidden" role="toolbar" aria-label="选中文字操作">
-  <button id="btnAddNote" class="btn primary small">添加笔记</button>
-  <button id="btnCopySelection" class="btn small">复制</button>
+  <button id="btnAskSelection" class="btn primary small"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3C9 9 8 10 2 11c6 1 7 2 8 8 1-6 2-7 8-8-6-1-7-2-8-8ZM19 2v5m-2.5-2.5h5M19 16v5m-2.5-2.5h5"/></svg>问 AI</button>
+  <button id="btnAddNote" class="btn quiet small">添加笔记</button>
+  <button id="btnCopySelection" class="btn quiet small">复制</button>
 </div>
 
 <div id="toast" class="hidden"></div>
@@ -399,6 +480,7 @@
 <script src="library.js"></script>
 <script src="storage.js"></script>
 <script src="paper-overview.js"></script>
+<script src="paper-chat.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

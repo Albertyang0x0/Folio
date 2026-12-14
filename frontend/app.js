@@ -80,15 +80,6 @@ function throttle(fn, ms) {
 
 /* ================= 沉浸阅读顶栏 ================= */
 const ReaderChrome = (() => {
-  function updateSearchPanelTop() {
-    requestAnimationFrame(() => {
-      const top = $('app').classList.contains('reader-chrome-collapsed')
-        ? 10
-        : $('topbar').getBoundingClientRect().bottom + 8;
-      document.documentElement.style.setProperty('--search-panel-top', top + 'px');
-    });
-  }
-
   function setCollapsed(collapsed) {
     const app = $('app');
     if (app.classList.contains('reader-chrome-collapsed') === collapsed) return;
@@ -102,7 +93,6 @@ const ReaderChrome = (() => {
     button.title = collapsed ? '显示顶部工具栏' : '隐藏顶部工具栏';
     syncDockedNavigation();
     if (collapsed) button.focus({ preventScroll: true });
-    updateSearchPanelTop();
     if (reduceMotion.matches) requestAnimationFrame(refreshVisiblePages);
   }
 
@@ -167,7 +157,9 @@ function renderTabsBar() {
     const name = document.createElement("button");
     name.type = "button";
     name.className = "tname";
-    name.textContent = name.title = t.name;
+    const record = PaperLibrary.get(t.id);
+    name.textContent = record?.display_title || record?.title || t.name;
+    name.title = name.textContent;
     if (i === state.active) name.setAttribute("aria-current", "true");
     const close = document.createElement("button");
     close.type = "button";
@@ -224,6 +216,7 @@ async function activateTab(idx) {
   ReaderChrome.reveal();
   setUploadHidden(true);
   $("app").classList.remove("hidden");
+  PaperChat.sync(d);
   if (d.fitWidth || d.scale == null) d.scale = fitWidthScale(d);
   renderTabsBar();
   buildSlots();
@@ -245,6 +238,7 @@ function closeTab(idx) {
   persistCurrentProgress();
   PaperLibrary.flush();
   const wasActive = idx === state.active;
+  PaperChat.detach(d);
   if (singleRenderJob && singleRenderJob.doc === d) cancelSingleRender();
   if (duoRenderJob && duoRenderJob.doc === d) cancelDuoRender();
   for (const side of ["original", "translation"]) {
@@ -349,7 +343,7 @@ function setUploadHidden(hidden) {
 function fitWidthScale(d) {
   const meta = d.pagesMeta[0];
   if (!meta) return 1;
-  const avail = Math.max(420, $("viewer").clientWidth - 80);
+  const avail = Math.max(180, $("viewer").clientWidth - 42);
   return Math.max(0.3, Math.min(3, avail / meta.width));
 }
 
@@ -455,6 +449,7 @@ const PAGE_PAD = 18;
 function buildSlots() {
   const d = cur(); if (!d) return;
   const container = $("pages");
+  const previous = d.slots;
   readerNotes.clearContainer(container);
   for (const slot of d.slots || []) if (slot.renderTask) slot.renderTask.cancel();
   container.innerHTML = "";
@@ -474,6 +469,13 @@ function buildSlots() {
     cv.style.width = cssW + "px";
     cv.style.height = cssH + "px";
     slot.appendChild(cv);
+    // Keep the last rendered page visible during the high-resolution repaint.
+    const old = previous?.[i];
+    if (old?.rendered && old.canvas.width) {
+      old.canvas.className = "page-preview";
+      old.canvas.setAttribute("aria-hidden", "true");
+      slot.appendChild(old.canvas);
+    }
     const pn = document.createElement("div");
     pn.className = "pnum"; pn.textContent = (i + 1);
     slot.appendChild(pn);
@@ -481,7 +483,7 @@ function buildSlots() {
     d.slots.push({ doc: d, el: slot, canvas: cv, top: y, cssW, cssH, rendered: false, rendering: false, renderTask: null, idx: i });
     y += cssH + PAGE_GAP;
   }
-  container.style.height = (y + 80) + "px";
+  container.style.height = (y + 4) + "px";
   container.style.width = (Math.max(0, ...d.slots.map((s) => s.cssW)) + 32) + "px";
 }
 
@@ -503,6 +505,7 @@ async function renderSlot(s) {
     s.renderTask = page.render({ canvasContext: s.canvas.getContext("2d"), viewport: vp });
     await s.renderTask.promise;
     if (token !== d.renderToken || cur() !== d || !s.el.isConnected) return;
+    s.el.querySelector(".page-preview")?.remove();
     await readerNotes.mount(s.el, d, page, page.getViewport({ scale: d.scale }));
     s.rendered = true;
   } catch (e) {
@@ -515,6 +518,7 @@ async function renderSlot(s) {
 
 function releaseSlot(s) {
   if (s.rendering) return;
+  s.el.querySelector(".page-preview")?.remove();
   if (!s.rendered) return;
   if (readerNotes.hasSelectionWithin(s.el)) return;
   readerNotes.unmount(s.el);
@@ -1431,6 +1435,11 @@ function updateTranslationNotice(d) {
   const detail = showError ? error.detail : showSetup ? "配置翻译服务后即可查看译文。" : "";
   if (explanation.textContent !== detail) explanation.textContent = detail;
   $("btnRetryTranslation").textContent = needsKey ? "打开设置" : "重试";
+  const awaiting = !result && hasTranslatableBlocks(d.pagesMeta[p]);
+  const placeholder = $("translationPlaceholder");
+  placeholder.classList.toggle("hidden", !awaiting || showError || showSetup);
+  placeholder.textContent = translationPaused && !busy ? "翻译已暂停" : "正在准备第 " + (p + 1) + " 页译文…";
+  $("duoTrans").parentElement.classList.toggle("pending-translation", awaiting);
 
   let status = "待翻译";
   let tone = "idle";
@@ -1464,7 +1473,7 @@ function updateTranslationNotice(d) {
 
   const pause = $("btnPauseTranslation");
   const action = needsKey ? "settings" : translationPaused ? "resume" : "pause";
-  const label = { settings: "打开翻译设置", resume: "继续翻译", pause: "暂停翻译" }[action];
+  const label = { settings: "打开设置", resume: "继续翻译", pause: "暂停翻译" }[action];
   pause.dataset.action = action;
   pause.title = label;
   pause.setAttribute("aria-label", label);
@@ -1608,6 +1617,27 @@ function updateZoomLabel() {
   $("btnDuoSync").setAttribute("aria-pressed", String(d.duoSync));
 }
 
+// Keep an explicit navigation preference separate from the temporary space
+// reserved for an inspector. A manual toggle always wins in the current layout.
+let navigationHidden = false, compactNavigation = false, compactOverride = null;
+function syncSidebarLayout() {
+  const doc = cur();
+  const comparing = state.mode === "duo" && doc?.duoShowOriginal;
+  const compact = !!doc?.inspector && innerWidth < (comparing ? 1600 : 1210);
+  if (compact !== compactNavigation) compactOverride = null;
+  compactNavigation = compact;
+  const collapsed = compact
+    ? (compactOverride ?? $("searchBox").classList.contains("hidden"))
+    : navigationHidden;
+  $("sidebar").classList.toggle("collapsed", collapsed);
+  const toggle = $("btnSidebar");
+  toggle.setAttribute("aria-expanded", String(!collapsed));
+  toggle.title = collapsed ? "展开文档导航" : "收起文档导航";
+  toggle.setAttribute("aria-label", toggle.title);
+  $("sidebarContent").inert = collapsed;
+  syncDockedNavigation();
+}
+
 function syncDockedNavigation() {
   const sidebar = $("sidebar");
   const viewer = $("viewer");
@@ -1633,6 +1663,7 @@ function updateReaderView() {
   const compare = translating && d?.duoShowOriginal;
   const selected = translating ? (compare ? "duo" : "translation") : "original";
   $("viewSeg").dataset.activeMode = selected;
+  syncSidebarLayout();
   for (const button of $("viewSeg").querySelectorAll("button")) {
     const active = button.dataset.view === selected;
     button.classList.toggle("active", active);
@@ -1716,6 +1747,13 @@ function setCurrentLabel(n) {
   $("pageInput").value = n;
   $("pageCount").textContent = total;
   $("pageInput").max = total;
+  const slider = $("pageSlider");
+  slider.max = total;
+  slider.disabled = total < 2;
+  slider.value = n;
+  slider.style.setProperty("--progress", (total < 2 ? 100 : (n - 1) / (total - 1) * 100) + "%");
+  slider.setAttribute("aria-valuetext", "第 " + n + " 页，共 " + total + " 页");
+  $("chatPage").querySelector("span").textContent = "讲解第 " + n + " 页";
   $("btnPrev").disabled = n <= 1;
   $("btnNext").disabled = n >= total;
   updateThumbActive();
@@ -1740,7 +1778,16 @@ async function readOverviewSource(doc, source) {
   const meta = doc.pagesMeta[source.page - 1];
   if (!meta) return;
   await selectReaderView("original");
-  if (cur() !== doc) return;
+  // A switch from comparison may restore navigation. Position the highlight
+  // only after the paper has reached its final fitted width.
+  const changes = [$("sidebar"), $("inspector")].flatMap(panel => panel.getAnimations?.() || []);
+  await Promise.allSettled(changes.map(motion => motion.finished));
+  if (cur() !== doc || state.mode === "duo") return;
+  if (doc.fitWidth && Math.abs(doc.scale - fitWidthScale(doc)) > .005) {
+    doc.scale = fitWidthScale(doc);
+    updateZoomLabel();
+    buildSlots();
+  }
   await goToPage(source.page);
   const block = meta.blocks.find((item) => item.id === source.block);
   if (!block) return;
@@ -1980,7 +2027,10 @@ function addBookmark() {
 }
 
 function switchSidebar(tab) {
-  document.querySelectorAll(".shead .s").forEach((s) => s.classList.toggle("active", s.dataset.tab === tab));
+  document.querySelectorAll(".shead .s").forEach((s) => {
+    s.classList.toggle("active", s.dataset.tab === tab);
+    s.setAttribute("aria-pressed", String(s.dataset.tab === tab));
+  });
   $("thumbsPanel").classList.toggle("hidden", tab !== "thumbs");
   $("outlinePanel").classList.toggle("hidden", tab !== "outline");
   $("bookmarksPanel").classList.toggle("hidden", tab !== "bookmarks");
@@ -2030,8 +2080,9 @@ function openSearch() {
   if ($("searchBox").classList.contains("hidden")) {
     sidebarBeforeSearch = document.querySelector(".shead .s.active")?.dataset.tab || "thumbs";
   }
-  if ($("sidebar").classList.contains("collapsed")) $("btnSidebar").click();
   $("searchBox").classList.remove("hidden");
+  syncSidebarLayout();
+  if ($("sidebar").classList.contains("collapsed")) $("btnSidebar").click();
   syncSearchScope();
   $("btnDocumentSearch").setAttribute("aria-expanded", "true");
   $("searchInput").focus();
@@ -2042,6 +2093,7 @@ function closeSearch() {
   searchRun++;
   const restoreFocus = $("searchBox").contains(document.activeElement) || $("searchPanel").contains(document.activeElement);
   $("searchBox").classList.add("hidden");
+  syncSidebarLayout();
   $("btnDocumentSearch").setAttribute("aria-expanded", "false");
   if (!$("searchPanel").classList.contains("hidden")) switchSidebar(sidebarBeforeSearch);
   $("searchInput").value = "";
@@ -2248,7 +2300,7 @@ async function testConnection() {
     });
     const data = await response.json();
     if (check !== connectionCheck) return;
-    status.textContent = response.ok && data.ok ? "连接成功，可以翻译。" : data.message || "连接测试失败。";
+    status.textContent = response.ok && data.ok ? "连接成功。" : data.message || "连接测试失败。";
     status.dataset.result = response.ok && data.ok ? "success" : "error";
   } catch (_) {
     if (check !== connectionCheck) return;
@@ -2277,6 +2329,7 @@ function openSettings() {
   $("setApiKey").type = "password";
   $("btnShowKey").textContent = "显示";
   $("settingsModal").classList.remove("hidden");
+  $("settingsModal").querySelector(".modal-card").scrollTop = 0;
   $("settingsModal").inert = false;
   $("setApiKey").focus({ preventScroll: true });
 }
@@ -2340,7 +2393,8 @@ async function init() {
   $("btnDocumentSearch").title = `搜索文档（${shortcutModifier}+F）`;
   $("btnLibrarySearch").title = `搜索论文标题（${shortcutModifier}+F）`;
   $("librarySearchShortcut").textContent = `${shortcutModifier} F`;
-  readerNotes.init({ getDoc: cur, getMode: () => state.mode, goToPage, revealOriginal: () => setDuoOriginalVisibility(true), toast });
+  PaperChat.init();
+  readerNotes.init({ syncInspector: PaperChat.sync, askSelection: PaperChat.toggle, getDoc: cur, getMode: () => state.mode, goToPage, revealOriginal: () => setDuoOriginalVisibility(true), toast });
   StorageManager.init({ toast });
   PaperOverview.init();
   $("btnPaperOverview").addEventListener("click", () => PaperOverview.open(cur(), loadSettings, readOverviewSource, openSettings));
@@ -2350,11 +2404,6 @@ async function init() {
   $("btnLibraryAdd").addEventListener("click", () => $("fileInput").click());
   $("btnLibrarySearch").addEventListener("click", () => PaperLibrary.focusSearch());
   $("btnLibrarySettings").addEventListener("click", openSettings);
-  // Keep the floating results below the toolbar when controls wrap on a small window.
-  const toolbarResize = new ResizeObserver(() => {
-    if (!$("app").classList.contains("hidden")) document.documentElement.style.setProperty("--search-panel-top", ($("topbar").getBoundingClientRect().bottom + 8) + "px");
-  });
-  toolbarResize.observe($("topbar"));
   $("fileInput").addEventListener("change", (e) => { handleFiles(e.target.files); e.target.value = ""; });
   $("btnOpen").addEventListener("click", () => $("fileInput").click());
   $("btnLibrary").addEventListener("click", showLibrary);
@@ -2429,13 +2478,22 @@ async function init() {
     else zoomBy(factor);
   }, { passive: false });
   // 侧栏伸缩和窗口尺寸变化只更新处于“适应宽度”的一侧，保留手动倍率。
-  const duoResize = new ResizeObserver(throttle(() => {
-    if (cur() && state.mode === "duo" && !$("app").classList.contains("hidden")) renderDuo();
-  }, 200));
+  let duoResizeTimer;
+  const duoResize = new ResizeObserver(() => {
+    clearTimeout(duoResizeTimer);
+    duoResizeTimer = setTimeout(() => {
+      if (cur() && state.mode === "duo" && !$("app").classList.contains("hidden")) renderDuo();
+    }, reduceMotion.matches ? 0 : 55);
+  });
   duoResize.observe(document.querySelector(".duo-body"));
   // 翻页
   $("btnPrev").addEventListener("click", () => goToPage(cur() ? cur().currentPage - 1 : 1));
   $("btnNext").addEventListener("click", () => goToPage(cur() ? cur().currentPage + 1 : 1));
+  $("pageSlider").addEventListener("input", (e) => {
+    $("pageInput").value = e.target.value;
+    e.target.style.setProperty("--progress", (e.target.value - 1) / Math.max(1, e.target.max - 1) * 100 + "%");
+  });
+  $("pageSlider").addEventListener("change", e => goToPage(Number(e.target.value)));
   $("pageInput").addEventListener("change", (e) => {
     const d = cur();
     if (!d) return;
@@ -2446,24 +2504,16 @@ async function init() {
   });
 
   // 侧栏
-  const syncSidebarToggle = () => {
-    const collapsed = $("sidebar").classList.contains("collapsed");
-    $("btnSidebar").setAttribute("aria-expanded", String(!collapsed));
-    $("btnSidebar").setAttribute("aria-controls", "sidebarContent");
-    $("btnSidebar").setAttribute("aria-label", collapsed ? "展开文档导航" : "收起文档导航");
-    $("btnSidebar").title = collapsed ? "展开文档导航" : "收起文档导航";
-    $("sidebarContent").inert = collapsed;
-    syncDockedNavigation();
-  };
-  const setSidebarCollapsed = (collapsed) => {
-    $("sidebar").classList.toggle("collapsed", collapsed);
-    syncSidebarToggle();
-  };
-  syncSidebarToggle();
+  syncSidebarLayout();
+  window.addEventListener("resize", syncSidebarLayout);
   $("btnSidebar").addEventListener("click", () => {
-    setSidebarCollapsed(!$("sidebar").classList.contains("collapsed"));
+    const collapse = !$("sidebar").classList.contains("collapsed");
+    if (compactNavigation) compactOverride = collapse;
+    else navigationHidden = collapse;
+    syncSidebarLayout();
   });
   document.querySelectorAll(".shead .s").forEach((s) => {
+    s.setAttribute("aria-pressed", String(s.classList.contains("active")));
     s.addEventListener("click", () => switchSidebar(s.dataset.tab));
   });
 
@@ -2518,6 +2568,7 @@ async function init() {
       return;
     }
     const after = loadSettings();
+    PaperChat.refreshSettings();
     const outputChanged = ["model", "base_url", "target", "translation_prompt"].some((key) => before[key] !== after[key]);
     const connectionChanged = outputChanged || before.api_key !== after.api_key || before.temperature !== after.temperature;
     if (connectionChanged) {
@@ -2578,7 +2629,19 @@ async function init() {
       handleSettingsKeydown(e);
       return;
     }
-    if (e.defaultPrevented) return;
+    if (e.defaultPrevented || !$("storageModal").classList.contains("hidden") || $("libraryEditor").open) return;
+    if (cur() && !$("app").classList.contains("hidden") && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "j") {
+      e.preventDefault();
+      PaperChat.toggle();
+      return;
+    }
+    if (e.target.closest("#inspector")) {
+      if (e.key === "Escape" && !e.isComposing) {
+        e.preventDefault();
+        $(cur()?.inspector === "chat" ? "btnCloseChat" : "btnCloseNotes").click();
+      }
+      if (!e.metaKey && !e.ctrlKey) return;
+    }
     const tag = e.target.tagName;
     const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.target.isContentEditable;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {

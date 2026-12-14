@@ -43,7 +43,7 @@ const readerNotes = (() => {
   function data(doc = api.getDoc()) {
     if (!doc) return null;
     if (!documents.has(doc.id)) {
-      const value = { notes: [], marksVisible: true, panelOpen: false, activeId: null, writable: true, error: "", dirty: false };
+      const value = { notes: [], marksVisible: true, activeId: null, writable: true, error: "", dirty: false };
       try {
         const raw = localStorage.getItem(keyPrefix + doc.id);
         if (raw) {
@@ -114,10 +114,7 @@ const readerNotes = (() => {
   function sync() {
     const available = enabled(), value = data();
     el("btnNotes").classList.toggle("hidden", !available);
-    const open = !!(available && value.panelOpen);
-    el("notesSidebar").inert = !open;
-    el("notesSidebar").classList.toggle("hidden", !open);
-    el("btnNotes").setAttribute("aria-expanded", String(open));
+    api.syncInspector(available);
     el("noteCount").textContent = value ? value.notes.length : 0;
     el("noteCount").classList.toggle("hidden", !value?.notes.length);
     el("btnToggleMarks").textContent = value && !value.marksVisible ? "显示标记" : "隐藏标记";
@@ -140,7 +137,7 @@ const readerNotes = (() => {
     if (!enabled()) return;
     const doc = api.getDoc(), value = data(doc), note = value.notes.find((n) => n.id === id);
     if (!note) return;
-    value.activeId = id; value.panelOpen = true;
+    value.activeId = id; doc.inspector = "notes";
     sync();
     if (navigate) {
       if (api.getMode() === "duo" && !doc.duoShowOriginal) await api.revealOriginal();
@@ -249,6 +246,19 @@ const readerNotes = (() => {
     const selection = window.getSelection();
     if (!selection || selection.isCollapsed || !selection.rangeCount) return null;
     const doc = api.getDoc(), anchors = [], fragments = [];
+    const layer = node => (node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement)?.closest(".pdf-text-layer, .duo-translation-text");
+    const first = layer(selection.anchorNode), last = layer(selection.focusNode);
+    if (!first || !last) return null;
+    if (first.id === "duoTranslationText" && first === last) {
+      if (Number(el("duoTrans").dataset.pageNumber) !== doc.currentPage) return null;
+      const quote = selection.toString().replace(/\s+/g, " ").trim();
+      const rect = selection.getRangeAt(0).getBoundingClientRect();
+      const view = first.closest(".duo-scroll").getBoundingClientRect();
+      if (!quote || rect.bottom < view.top || rect.top > view.bottom) return null;
+      return { docId: doc.id, quote, translated: true, anchors: [{ page: doc.currentPage - 1 }],
+        endRect: { left: Math.max(view.left, rect.left), bottom: Math.min(view.bottom, rect.bottom) } };
+    }
+    if (first.id === "duoTranslationText" || last.id === "duoTranslationText") return null;
     let endRect = null;
     for (const surface of surfaces.values()) {
       if (surface.doc !== doc || !surface.host.getClientRects().length) continue;
@@ -284,8 +294,6 @@ const readerNotes = (() => {
     if (!anchors.length) return null;
     anchors.sort((a, b) => a.page - b.page);
     // Native text selection retains PDF.js line breaks; only normalize extraction whitespace.
-    const inTextLayer = (node) => (node && (node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement))?.closest(".pdf-text-layer");
-    if (!inTextLayer(selection.anchorNode) || !inTextLayer(selection.focusNode)) return null;
     const quote = (selection.toString() || fragments.join("\n")).replace(/\u00ad/g, "").replace(/-\s*\n\s*(?=[a-z])/g, "").replace(/\s+/g, " ").trim();
     return quote ? { docId: doc.id, anchors, quote, endRect } : null;
   }
@@ -313,7 +321,8 @@ const readerNotes = (() => {
     cancelAnimationFrame(selectionFrame);
     selectionFrame = requestAnimationFrame(() => {
       pendingSelection = captureSelection();
-      drawSelection(pendingSelection);
+      drawSelection(pendingSelection?.translated ? null : pendingSelection);
+      el("btnAddNote").classList.toggle("hidden", !!pendingSelection?.translated);
       const toolbar = el("selectionToolbar");
       toolbar.classList.toggle("hidden", dragging || !pendingSelection);
       if (dragging || !pendingSelection) return;
@@ -333,12 +342,12 @@ const readerNotes = (() => {
     drawSelection(null);
     el("selectionToolbar").classList.add("hidden");
     const selection = window.getSelection();
-    if (selection && selection.anchorNode && (selection.anchorNode.parentElement || selection.anchorNode).closest?.(".pdf-text-layer")) selection.removeAllRanges();
+    if (selection && selection.anchorNode && (selection.anchorNode.parentElement || selection.anchorNode).closest?.(".pdf-text-layer, .duo-translation-text")) selection.removeAllRanges();
   }
 
   function addNote() {
     const selected = pendingSelection, doc = api.getDoc();
-    if (!selected || !enabled() || selected.docId !== doc.id) return;
+    if (!selected || selected.translated || !enabled() || selected.docId !== doc.id) return;
     const value = data(doc);
     if (!value.writable) { api.toast(value.error, 8000); return; }
     const now = Date.now(), note = { id: crypto.randomUUID(), quote: selected.quote, anchors: selected.anchors, body: "", createdAt: now, updatedAt: now };
@@ -351,11 +360,12 @@ const readerNotes = (() => {
     api = callbacks;
     el("btnNotes").addEventListener("click", () => {
       const value = data(); if (!value) return;
-      value.panelOpen = !value.panelOpen;
+      const doc = api.getDoc();
+      doc.inspector = doc.inspector === "notes" ? null : "notes";
       if (!value.activeId && value.notes.length) value.activeId = value.notes[0].id;
       clearSelection(); sync();
     });
-    el("btnCloseNotes").addEventListener("click", () => { data().panelOpen = false; sync(); el("btnNotes").focus(); });
+    el("btnCloseNotes").addEventListener("click", () => { api.getDoc().inspector = null; sync(); el("btnNotes").focus(); });
     el("btnToggleMarks").addEventListener("click", () => {
       const doc = api.getDoc(), value = data(doc); if (!value) return;
       value.marksVisible = !value.marksVisible; save(doc); sync();
@@ -375,6 +385,12 @@ const readerNotes = (() => {
     });
     el("selectionToolbar").addEventListener("pointerdown", (event) => event.preventDefault());
     el("btnAddNote").addEventListener("click", addNote);
+    el("btnAskSelection").addEventListener("click", () => {
+      const selected = pendingSelection;
+      if (selected && selected.docId === api.getDoc()?.id) {
+        api.askSelection({ page: selected.anchors[0].page + 1, text: selected.quote });
+      }
+    });
     el("btnCopySelection").addEventListener("click", async () => {
       const selected = pendingSelection; if (!selected) return;
       try { await navigator.clipboard.writeText(selected.quote); clearSelection(); api.toast("已复制选中文字", 1800); }
@@ -387,7 +403,7 @@ const readerNotes = (() => {
     document.addEventListener("selectionchange", showSelection);
     document.addEventListener("pointerdown", (event) => {
       if (event.target.closest("#selectionToolbar")) return;
-      dragging = !!event.target.closest(".pdf-text-layer");
+      dragging = !!event.target.closest(".pdf-text-layer, .duo-translation-text");
       pointerStart = { x: event.clientX, y: event.clientY };
       el("selectionToolbar").classList.add("hidden");
     });

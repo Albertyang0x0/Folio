@@ -120,28 +120,42 @@ async def _call(client, settings, target, segments, extra_hint="", max_tokens=81
                                  max_tokens=max_tokens, attempts=attempts)
 
 
-async def chat_completion(client, settings, system, user, *, max_tokens, attempts=3, temperature=None):
+def chat_request(settings, messages, *, max_tokens, stream=False, temperature=None, json_output=False):
+    """Use the same endpoint, model aliases and authentication for every reading tool."""
     base, model = configured_model(settings)
     url = base + "/chat/completions"
     payload = {
         "model": model,
-        "messages": [
-            {"role": "system", "content": system},
-            {"role": "user", "content": user},
-        ],
+        "messages": messages,
         "temperature": float(settings.get("temperature", 0.3)) if temperature is None else temperature,
         "max_tokens": max_tokens,
-        "stream": False,
+        "stream": stream,
     }
     if base.lower() in _OFFICIAL_ENDPOINTS:
         payload["thinking"] = {"type": "disabled"}
     # 第三方兼容端点可能仍使用旧版 reasoner，保留它的文本解析方式。
-    if model != "deepseek-reasoner":
+    if json_output and model != "deepseek-reasoner":
         payload["response_format"] = {"type": "json_object"}
     headers = {
         "Authorization": f"Bearer {settings.get('api_key', '')}",
         "Content-Type": "application/json",
     }
+    return url, payload, headers
+
+
+def provider_http_error(status, service="翻译服务"):
+    messages = {400: f"请求参数不受{service}支持，请检查模型设置", 401: "API Key 无效或已过期，请检查设置",
+                402: f"{service}余额不足", 403: f"{service}拒绝访问，请检查权限",
+                404: f"{service}找不到模型或接口，请检查 API 地址和模型名称",
+                429: f"{service}请求过于频繁，请稍后重试"}
+    return TranslationServiceError(f"upstream_{status}",
+        messages.get(status, f"{service}返回 HTTP {status}"), status == 429 or status >= 500)
+
+
+async def chat_completion(client, settings, system, user, *, max_tokens, attempts=3, temperature=None):
+    messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
+    url, payload, headers = chat_request(settings, messages, max_tokens=max_tokens,
+                                         temperature=temperature, json_output=True)
     # 带退避重试：429/5xx/网络错误重试 3 次；401/400 等直接失败
     last_err = None
     for attempt in range(attempts):
@@ -163,13 +177,7 @@ async def chat_completion(client, settings, system, user, *, max_tokens, attempt
                     return content
                 except (ValueError, KeyError, IndexError, TypeError):
                     raise TranslationServiceError("invalid_response", "翻译服务返回了无效格式")
-            status = resp.status_code
-            messages = {400: "请求参数不受翻译服务支持，请检查模型设置", 401: "API Key 无效或已过期，请检查设置",
-                        402: "翻译服务余额不足", 403: "翻译服务拒绝访问，请检查权限",
-                        404: "翻译服务找不到模型或接口，请检查 API 地址和模型名称",
-                        429: "翻译服务请求过于频繁，请稍后重试"}
-            last_err = TranslationServiceError(f"upstream_{status}",
-                messages.get(status, f"翻译服务返回 HTTP {status}"), status == 429 or status >= 500)
+            last_err = provider_http_error(resp.status_code)
             if not last_err.failure["retryable"]:
                 raise last_err
         if attempt + 1 < attempts:

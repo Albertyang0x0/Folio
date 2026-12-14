@@ -3,6 +3,7 @@
 接口：
   POST /api/parse         上传 PDF，返回每页文字块（坐标/字号/样式）
   POST /api/translate_page 翻译某一页（带本地缓存）
+  POST /api/paper_chat     结合论文和选区流式回答问题
   POST /api/export_pdf     生成译文 PDF
   GET  /api/storage        查看本机存储占用
   POST /api/clear_cache    清空翻译缓存
@@ -18,10 +19,11 @@ import sys
 import threading
 from collections import Counter
 from pathlib import Path
+from typing import Optional
 
 import fitz
 from fastapi import FastAPI, File, HTTPException, UploadFile
-from fastapi.responses import Response, JSONResponse
+from fastapi.responses import Response, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -31,6 +33,7 @@ from translator import (DEFAULT_BASE_URL, DEFAULT_TRANSLATION_PROMPT, check_tran
                         _valid_style_markup, _strip_style_markers, _is_nontranslatable, TranslationError, TranslationServiceError)
 from library import PaperLibrary, valid_hash
 from paper_overview import OVERVIEW_VERSION, generate_overview
+from paper_chat import PaperChatReq, stream_answer
 
 if getattr(sys, "frozen", False):
     # PyInstaller 打包运行：exe 所在目录放数据（可写），资源目录放前端静态文件
@@ -177,8 +180,8 @@ def api_library_reading(pdf_hash: str, req: ReadingReq):
 
 
 class LibraryPresentationReq(BaseModel):
-    display_title: str | None = None
-    archived: bool | None = None
+    display_title: Optional[str] = None
+    archived: Optional[bool] = None
 
 
 @app.post("/api/library/{pdf_hash}/presentation")
@@ -504,6 +507,17 @@ async def api_translation_connection(settings: dict):
     except TranslationServiceError as exc:
         return JSONResponse(status_code=422, content=exc.failure)
     return {"ok": True}
+
+
+@app.post("/api/paper_chat")
+def api_paper_chat(req: PaperChatReq):
+    # Load only the current document. Never cache questions, keys or partial answers.
+    try:
+        pages = _load_pages(req.hash) if valid_hash(req.hash) else None
+    except (HTTPException, OSError, ValueError):
+        pages = None
+    return StreamingResponse(stream_answer(req, pages), media_type="application/x-ndjson",
+                             headers={"Cache-Control": "no-store"})
 
 
 def _overview_path(pdf_hash):

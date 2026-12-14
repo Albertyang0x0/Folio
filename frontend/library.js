@@ -5,7 +5,7 @@ const PaperLibrary = (() => {
   const expandedGroups = new Set();
   const outboxKey = "paper-reader-library-outbox-v1";
   let timer, openPaper, notify, limit = 50, error = "", loading = true, homeScroll = 0, resumeHash = null;
-  let editing = null, savingPresentation = false;
+  let editing = null, savingPresentation = false, filter = "all";
   const el = (id) => document.getElementById(id);
   function readLocal(key, fallback) { try { return JSON.parse(localStorage.getItem(key) || "null") || fallback; } catch (_) { return fallback; } }
   const normalize = (s) => String(s || "").normalize("NFKC").toLocaleLowerCase().replace(/\s+/g, " ").trim();
@@ -111,7 +111,7 @@ const PaperLibrary = (() => {
       el("libraryEditor").close();
       render();
       const nextControl = el("libraryList").querySelector('[data-paper-group="' + groupId(item) + '"] .paper-manage');
-      (nextControl || el("libraryFilter")).focus({ preventScroll: true });
+      (nextControl || el("libraryFilter").querySelector('[aria-pressed="true"]')).focus({ preventScroll: true });
       notify(updates.archived === true ? "论文已归档" : updates.archived === false ? "论文已恢复" : "显示标题已保存");
     } catch (failure) {
       error.textContent = "修改未保存：" + failure.message;
@@ -123,7 +123,9 @@ const PaperLibrary = (() => {
     }
   }
   function progressLabel(item) {
-    return item.available === false ? "文件缺失 · 重新导入" : item.reading ? "第 " + item.reading.page + (item.page_count ? " / " + item.page_count : "") + " 页" : "从第一页开始";
+    if (item.available === false) return "文件缺失 · 重新导入";
+    if (!item.reading) return item.page_count ? "共 " + item.page_count + " 页" : "未读";
+    return "第 " + item.reading.page + (item.page_count ? " / " + item.page_count : "") + " 页";
   }
   function openVersion(hash) { homeScroll = el("uploadScreen").scrollTop; openPaper(hash); }
   function renderResume(show) {
@@ -141,7 +143,7 @@ const PaperLibrary = (() => {
     el("resumePosition").textContent = position;
     el("resumeTime").textContent = timeLabel(item.last_read);
     el("resumeTime").setAttribute("datetime", new Date(item.last_read).toISOString());
-    const mode = { continuous: "连续阅读", single: "单页阅读", duo: "对照翻译" }[item.reading?.mode];
+    const mode = { continuous: "连续阅读", single: "单页阅读", duo: item.reading?.duoShowOriginal === false ? "译文阅读" : "对照阅读" }[item.reading?.mode];
     el("resumeMode").textContent = mode || "";
     el("resumeMode").classList.toggle("hidden", !mode);
     const percent = item.reading && item.page_count > 0
@@ -160,23 +162,30 @@ const PaperLibrary = (() => {
   function render() {
     if (!el("uploadScreen") || el("uploadScreen").classList.contains("hidden")) return;
     const query = el("librarySearch").value.trim();
-    const filter = el("libraryFilter").value;
     const papers = grouped([...records.values()]);
     const active = papers.filter((group) => !group.item.archived);
-    const visible = filter === "archived" ? papers.filter((group) => group.item.archived)
-      : filter === "unread" ? active.filter((group) => group.versions.every((item) => !item.last_read))
-      : active;
+    const collections = {
+      all: active,
+      unread: active.filter((group) => group.versions.every((item) => !item.last_read)),
+      archived: papers.filter((group) => group.item.archived),
+    };
+    const visible = collections[filter];
+    for (const button of el("libraryFilter").querySelectorAll("button")) {
+      const key = button.dataset.libraryFilter;
+      button.setAttribute("aria-pressed", String(filter === key));
+      button.querySelector(".library-total").textContent = collections[key].length;
+    }
+    el("libraryListTitle").textContent = { all: "论文库", unread: "未读论文", archived: "已归档" }[filter];
     const list = visible.filter((group) => group.versions.some((item) =>
       matches(displayTitle(item), query) || matches(item.title, query) || matches(item.file_name, query)));
-    const emptyLibrary = !papers.length && !loading && !error;
+    const emptyLibrary = !papers.length && !loading && !error && filter === "all";
     el("libraryCollection").classList.toggle("hidden", !papers.length && (loading || emptyLibrary));
     el("dropZone").classList.toggle("hidden", !emptyLibrary);
-    el("btnLibrarySearch").classList.toggle("hidden", !papers.length);
+    el("librarySearchBox").classList.toggle("hidden", !papers.length);
     el("btnLibraryAdd").classList.toggle("hidden", emptyLibrary);
     renderResume(!query && filter === "all");
     el("libraryOverview").classList.toggle("hidden", !emptyLibrary && !resumeHash);
-    el("libraryCount").textContent = visible.length + " 篇";
-    el("libraryResults").textContent = query ? "找到 " + list.length + " 篇" : "按最近阅读排序";
+    el("libraryResults").textContent = query ? "找到 " + list.length + " 篇" : "论文标题";
     el("libraryListHeader").classList.toggle("hidden", !list.length);
     el("librarySearchClear").classList.toggle("hidden", !query);
     const fragment = document.createDocumentFragment();
@@ -184,18 +193,17 @@ const PaperLibrary = (() => {
       const item = group.item;
       const container = document.createElement("div"); container.className = "paper-entry";
       container.dataset.paperGroup = group.id;
-      const recent = group.id === active[0]?.id && item.last_read > 0;
-      container.classList.toggle("recent", recent);
+      container.classList.toggle("unavailable", item.available === false);
       const actions = document.createElement("div");
       actions.className = "paper-row-actions";
       const row = document.createElement("button");
       row.className = "paper-row"; row.dataset.hash = item.hash; row.type = "button";
-      row.setAttribute("aria-label", "打开 " + displayTitle(item));
+      row.setAttribute("aria-label", "打开 " + displayTitle(item) + "，" + progressLabel(item));
       const title = document.createElement("span");
       title.className = "paper-title"; title.textContent = displayTitle(item); title.title = displayTitle(item);
       const progress = document.createElement("span"); progress.className = "paper-progress";
       progress.textContent = progressLabel(item);
-      if (recent && item.available !== false && item.reading && item.page_count > 0) {
+      if (item.available !== false && item.reading && item.page_count > 0) {
         const meter = document.createElement("span"); meter.className = "paper-progress-meter";
         meter.setAttribute("aria-hidden", "true");
         meter.style.setProperty("--read-percent", Math.min(100, Math.max(0, item.reading.page / item.page_count * 100)) + "%");
@@ -203,7 +211,7 @@ const PaperLibrary = (() => {
       }
       const time = document.createElement("time"); time.className = "paper-time"; time.textContent = timeLabel(item.last_read);
       if (item.last_read) { time.dateTime = new Date(item.last_read).toISOString(); time.title = new Date(item.last_read).toLocaleString("zh-CN", { hour12: false }); }
-      row.append(title, progress, time);
+      row.append(el("libraryPaperIcon").content.cloneNode(true), title, progress, time);
       row.addEventListener("click", () => openVersion(item.hash));
       const manage = document.createElement("button");
       manage.type = "button"; manage.className = "icon paper-manage";
@@ -318,13 +326,28 @@ const PaperLibrary = (() => {
   }
   function show() { render(); el("uploadScreen").scrollTop = homeScroll; }
   function focusSearch() {
-    (el("libraryCollection").classList.contains("hidden") ? el("dropZone") : el("librarySearch")).focus();
+    if (!el("librarySearchBox").classList.contains("hidden")) el("librarySearch").focus();
+    else if (!el("dropZone").classList.contains("hidden")) el("dropZone").focus();
+    else el("btnLibraryAdd").focus();
   }
   function init(options) {
     openPaper = options.open; notify = options.toast;
     el("btnResumePaper")?.addEventListener("click", () => { if (resumeHash) openVersion(resumeHash); });
-    el("librarySearch").addEventListener("input", () => { limit = 50; render(); });
-    el("libraryFilter").addEventListener("change", () => { limit = 50; render(); });
+    el("librarySearch").addEventListener("input", () => { el("uploadScreen").scrollTop = 0; limit = 50; render(); });
+    el("libraryFilter").addEventListener("click", (event) => {
+      const choice = event.target.closest("[data-library-filter]");
+      if (!choice) return;
+      const next = choice.dataset.libraryFilter;
+      el("uploadScreen").scrollTop = 0;
+      if (next === filter) return;
+      filter = next;
+      limit = 50;
+      render();
+      if (window.matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+        el("libraryCollection").animate([{ opacity: .4, transform: "translateY(5px)" }, { opacity: 1, transform: "none" }],
+          { duration: 190, easing: "ease-out" });
+      }
+    });
     const editor = el("libraryEditor");
     editor.addEventListener("close", () => { if (!editor.open) editing = null; });
     editor.addEventListener("cancel", (event) => { if (savingPresentation) event.preventDefault(); });
@@ -337,7 +360,7 @@ const PaperLibrary = (() => {
       event.preventDefault();
       savePresentation({ display_title: el("libraryTitleInput").value.trim() });
     });
-    el("librarySearchClear").addEventListener("click", () => { el("librarySearch").value = ""; limit = 50; render(); el("librarySearch").focus(); });
+    el("librarySearchClear").addEventListener("click", () => { el("librarySearch").value = ""; el("uploadScreen").scrollTop = 0; limit = 50; render(); el("librarySearch").focus(); });
     el("librarySearch").addEventListener("keydown", (e) => { if (e.key === "Escape") el("librarySearchClear").click(); });
     el("libraryMore").addEventListener("click", () => { limit += 50; render(); });
     const retry = async () => { await load(); await flush(); };

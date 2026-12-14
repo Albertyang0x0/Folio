@@ -138,9 +138,9 @@ const PaperOverview = (() => {
       if (result) renderResult(result, opened);
       else if (String(opened.settings().api_key || "").trim()) {
         renderState("先了解研究动机、核心方法和实验发现",
-          { action: "生成速览", hint: "生成时会将论文正文发送给翻译设置中的模型。" });
+          { action: "生成速览", hint: "生成时会将论文正文发送给所选模型。" });
       } else {
-        renderState("填写翻译 API Key 后即可生成论文速览。", { settings: true });
+        renderState("填写 DeepSeek API Key 后即可生成论文速览。", { settings: true });
       }
     } catch (error) {
       if (view !== opened || !el("paperOverview").open) return;

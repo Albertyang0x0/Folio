@@ -99,8 +99,8 @@ const StorageManager = (() => {
       desktopProfile && isMac ? "由 macOS 的 WebKit 保存" : "保存在当前浏览器中";
     el("storageProfileLocation").textContent = profileLocation;
     el("storageBackupHint").textContent = profileInDirectory
-      ? "备份整个论文数据目录可以保留 PDF、阅读位置、笔记、书签与设置。"
-      : "备份数据目录会保留 PDF、版面、译文缓存和阅读位置。笔记、书签与设置" + profileLocation + "，需另外备份站点数据。";
+      ? "备份整个论文数据目录可以保留 PDF、阅读位置、笔记、书签、对话与设置。"
+      : "备份数据目录会保留 PDF、版面、译文缓存和阅读位置。笔记、书签、对话与设置" + profileLocation + "，需另外备份站点数据。";
     el("btnClearStorageCache").disabled = !(categories.translations?.bytes > 0);
     setError("");
   }
