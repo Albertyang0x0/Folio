@@ -20,7 +20,7 @@ Folio is a desktop PDF reader for research papers. Start with the motivation, me
 
 | Platform | Download | Version |
 | --- | --- | --- |
-| macOS · Apple Silicon (M series) | [DMG](https://github.com/Albertyang0x0/Folio/releases/download/v0.3.0/Folio-0.3.0-macOS-arm64.dmg) · [ZIP](https://github.com/Albertyang0x0/Folio/releases/download/v0.3.0/Folio-0.3.0-macOS-arm64.zip) · [SHA-256](https://github.com/Albertyang0x0/Folio/releases/download/v0.3.0/SHA256SUMS.txt) | v0.3.0 · Choose either format |
+| macOS · Apple Silicon (M series) | [DMG](https://github.com/Albertyang0x0/Folio/releases/download/v0.3.0/Folio-0.3.0-macOS-arm64.dmg) · [ZIP](https://github.com/Albertyang0x0/Folio/releases/download/v0.3.0/Folio-0.3.0-macOS-arm64.zip) | v0.3.0 · Choose either format |
 | Windows · x64 | [Portable ZIP](https://github.com/Albertyang0x0/Folio/releases/download/v0.1.0/Folio-Portable-x64.zip) | Earlier v0.1.0 build with a different feature set |
 
 **On macOS**, open the DMG and drag Folio into Applications. If you chose the ZIP, unzip it first and move the app to Applications. To upgrade, quit Folio, replace the existing app and launch it from Applications. This build uses manual updates from [GitHub Releases](https://github.com/Albertyang0x0/Folio/releases).

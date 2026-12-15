@@ -20,7 +20,7 @@
 
 | 平台 | 下载 | 说明 |
 | --- | --- | --- |
-| macOS · Apple Silicon（M 系列） | [DMG 安装包](https://github.com/Albertyang0x0/Folio/releases/download/v0.3.0/Folio-0.3.0-macOS-arm64.dmg) · [ZIP 压缩包](https://github.com/Albertyang0x0/Folio/releases/download/v0.3.0/Folio-0.3.0-macOS-arm64.zip) · [SHA-256](https://github.com/Albertyang0x0/Folio/releases/download/v0.3.0/SHA256SUMS.txt) | v0.3.0，两种格式任选其一 |
+| macOS · Apple Silicon（M 系列） | [DMG 安装包](https://github.com/Albertyang0x0/Folio/releases/download/v0.3.0/Folio-0.3.0-macOS-arm64.dmg) · [ZIP 压缩包](https://github.com/Albertyang0x0/Folio/releases/download/v0.3.0/Folio-0.3.0-macOS-arm64.zip) | v0.3.0，两种格式任选其一 |
 | Windows · x64 | [便携版 ZIP](https://github.com/Albertyang0x0/Folio/releases/download/v0.1.0/Folio-Portable-x64.zip) | 历史版本 v0.1.0，功能与下文有差异 |
 
 **Mac 安装**　打开 DMG，将 Folio 拖入「应用程序」。如果使用 ZIP，先解压再拖入同一目录。升级时先退出旧版，替换原来的 Folio，之后从「应用程序」启动。这个版本通过 [GitHub Releases](https://github.com/Albertyang0x0/Folio/releases) 手动更新。
